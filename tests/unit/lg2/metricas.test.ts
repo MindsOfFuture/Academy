@@ -140,6 +140,10 @@ describe("indicadores do Empreenda+ (artigo INTED)", () => {
     expect(ev[3].metadata).toEqual({ modulo: 7, acao: "instrumentos" });
     expect(ev[4].metadata).toEqual({ modulo: 7, acao: "imprimir" });
     expect(ev[5].metadata).toEqual({ modulo: 7, nota: 3 });
+    expect(w.document.querySelector(".lg2-retorno")?.textContent).toContain("Foi fácil de usar?");
+    (w.document.querySelector('.lg2-retorno button[data-nota="2"]') as HTMLElement).click();
+    expect(corpos().at(-1).events[0]).toMatchObject({ eventName: "lg2_ease", metadata: { modulo: 7, nota: 2 } });
+    (Array.from(w.document.querySelectorAll(".lg2-retorno button")).find((b) => b.textContent === "Pular") as HTMLElement).click();
     expect(w.document.querySelector(".lg2-retorno")?.textContent).toBe("Obrigado pelo retorno!");
     for (const b of corpos()) expect(() => validateLearningEventBatch(b)).not.toThrow();
     w.close();
@@ -150,7 +154,7 @@ describe("indicadores do Empreenda+ (artigo INTED)", () => {
     dom.window.localStorage.setItem("lg2-retorno-m7", "3");
     dom.window.document.body.insertAdjacentHTML("beforeend", FIM);
     await tick();
-    expect(dom.window.document.querySelector(".lg2-retorno")).toBeNull();
+    expect(dom.window.document.querySelector(".lg2-retorno")?.textContent).toContain("Foi fácil de usar?");
     dom.window.close();
   });
 
@@ -172,6 +176,51 @@ describe("indicadores do Empreenda+ (artigo INTED)", () => {
     expect(b).toHaveLength(1);
     expect(b[0].events[0]).toMatchObject({ eventName: "lg2_journey_opened", route: "/lg2/jornada", metadata: { origem: esperado } });
     expect(() => validateLearningEventBatch(b[0])).not.toThrow();
+    dom.window.close();
+  });
+});
+
+describe("erros técnicos", () => {
+  it("limita eventos e envia somente categorias", () => {
+    const { dom, corpos } = abrir("https://academy.example.org/lg2/turma-b/m07/", "");
+    for (const filename of ["https://academy.example.org/js/motor7.js", "https://externo.example/app.js", "", "app.js", "padrao.js", "diagrama.js"]) {
+      dom.window.dispatchEvent(new dom.window.ErrorEvent("error", { filename, message: "segredo" }));
+    }
+    const erros = corpos().map((c) => c.events[0]).filter((e) => e.eventName === "lg2_app_error");
+    expect(erros.map((e) => e.metadata)).toEqual([
+      { modulo: 7, parte: "motor" }, { modulo: 7, parte: "outro" }, { modulo: 7, parte: "outro" },
+      { modulo: 7, parte: "app" }, { modulo: 7, parte: "padrao" },
+    ]);
+    dom.window.close();
+  });
+});
+
+describe("sugestão opcional", () => {
+  it("envia o texto e guarda a conclusão", async () => {
+    const { dom, fetchMock } = abrir("https://academy.example.org/lg2/turma-b/m07/", '<div class="lg2-proximo"></div>');
+    const doc = dom.window.document;
+    (doc.querySelector('.lg2-retorno button[data-nota="3"]') as HTMLElement).click();
+    (doc.querySelector('.lg2-retorno button[data-nota="3"]') as HTMLElement).click();
+    (doc.querySelector('.lg2-retorno textarea') as HTMLTextAreaElement).value = "Melhorar navegação";
+    (Array.from(doc.querySelectorAll('.lg2-retorno button')).find((b) => b.textContent === 'Enviar') as HTMLElement).click();
+    await tick();
+    expect(fetchMock.mock.calls.at(-1)?.[0]).toBe('/api/lg2/sugestao');
+    expect(JSON.parse(String((fetchMock.mock.calls.at(-1)?.[1] as RequestInit).body))).toEqual({ modulo: 7, texto: 'Melhorar navegação' });
+    expect(dom.window.localStorage.getItem('lg2-retorno-m7')).toBe('concluido');
+    dom.window.close();
+  });
+});
+
+describe("validação dos novos eventos", () => {
+  it("aceita apenas categorias e módulos permitidos", () => {
+    const { dom, corpos } = abrir("https://academy.example.org/lg2/turma-b/m07/", "");
+    const base = corpos()[0].events[0];
+    const validar = (eventName: string, metadata: object) => validateLearningEventBatch({ events: [{ ...base, eventName, metadata }] });
+    expect(() => validar('lg2_app_error', { modulo: 0, parte: 'motor' })).not.toThrow();
+    expect(() => validar('lg2_ease', { modulo: 1, nota: 3 })).not.toThrow();
+    for (const [nome, dados] of [['lg2_app_error', { modulo: 11, parte: 'app' }], ['lg2_app_error', { modulo: 1, parte: 'app', extra: 1 }], ['lg2_ease', { modulo: 0, nota: 3 }], ['lg2_ease', { modulo: 1, nota: 6 }], ['lg2_feedback', { modulo: 1, nota: 0 }], ['lg2_feedback', { modulo: 0, nota: 1 }]] as const) {
+      expect(() => validar(nome, dados)).toThrow();
+    }
     dom.window.close();
   });
 });

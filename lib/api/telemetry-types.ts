@@ -92,6 +92,8 @@ export const LEARNING_EVENT_NAMES = [
   "lg2_prompt_copied",
   "lg2_tool_used",
   "lg2_feedback",
+  "lg2_ease",
+  "lg2_app_error",
 ] as const;
 
 export type LearningEventName = (typeof LEARNING_EVENT_NAMES)[number];
@@ -117,6 +119,8 @@ export const LEARNING_EVENT_LABELS: Record<LearningEventName, string> = {
   lg2_prompt_copied: "Pedido para IA copiado",
   lg2_tool_used: "Instrumento do Empreenda+ usado",
   lg2_feedback: "Retorno sobre a etapa",
+  lg2_ease: "Facilidade de uso",
+  lg2_app_error: "Erro técnico do aplicativo",
 };
 
 export interface LearningEventInput {

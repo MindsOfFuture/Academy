@@ -29,7 +29,7 @@ function arquivo(urlPath) {
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   const base = `http://127.0.0.1:${server.address().port}`;
-  const browser = await playwright.chromium.launch({ headless: true });
+  const browser = await playwright.chromium.launch({ headless: true, executablePath: process.env.PW_CHROMIUM || undefined });
   let checks = 0;
   try {
     // 1) Local: nenhuma chamada à telemetria.

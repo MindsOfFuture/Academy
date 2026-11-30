@@ -64,7 +64,9 @@ const METADATA_RULES: Record<LearningEventName, Record<string, readonly (string 
   lg2_journey_opened: { origem: LG2_ORIGENS },
   lg2_prompt_copied: { modulo: LG2_MODULOS },
   lg2_tool_used: { modulo: LG2_MODULOS, acao: ["instrumentos", "imprimir"] },
-  lg2_feedback: { modulo: LG2_MODULOS, nota: [1, 2, 3] },
+  lg2_feedback: { modulo: LG2_MODULOS, nota: [1, 2, 3, 4, 5] },
+  lg2_ease: { modulo: LG2_MODULOS, nota: [1, 2, 3, 4, 5] },
+  lg2_app_error: { modulo: [0, ...LG2_MODULOS], parte: ["app", "motor", "padrao", "diagrama", "metricas", "jornada", "diagnostico", "outro"] },
 };
 
 const REQUIRED_CONTEXT: Partial<Record<LearningEventName, readonly (keyof LearningEventInput)[]>> = {

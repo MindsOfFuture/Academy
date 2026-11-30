@@ -70,10 +70,36 @@ describe("métricas do LG2 em PostgreSQL real", () => {
     await db.exec(ROTAS);
     await db.exec(MIGRATION);
     await db.exec(MIGRATION);
+    await db.exec(`alter table auth.users add column email text;
+      create schema gestao;
+      create table gestao.papel_membro (user_profile_id uuid, coordenacao boolean, desligado_em timestamptz);`);
+    await db.exec(readFileSync("supabase/migrations/20261130_lg2_indicadores_uso.sql", "utf8"));
+    const nova = readFileSync("supabase/migrations/20261201_lg2_erros_facilidade_sugestao.sql", "utf8");
+    await db.exec(nova);
+    await db.exec(nova);
   }, 30_000);
 
   afterAll(async () => {
     await db.close();
+  });
+
+  it("protege sugestões e agrega os novos indicadores", async () => {
+    await como(ALUNA);
+    expect(await enviar([evento("lg2_app_error", "/lg2/jornada", { modulo: 0, parte: "jornada" }), evento("lg2_ease", "/lg2", { modulo: 1, nota: 5 }), evento("lg2_feedback", "/lg2", { modulo: 1, nota: 4 })])).toBe(3);
+    await expect(enviar([evento("lg2_ease", "/lg2", { modulo: 1, nota: 6 })])).rejects.toThrow();
+    await expect(enviar([evento("lg2_app_error", "/lg2", { modulo: 1, parte: "app", extra: 1 })])).rejects.toThrow();
+    await expect(db.query("insert into public.lg2_sugestao (user_id, modulo, texto) values ($1, 1, 'teste')", [ALUNO])).rejects.toThrow();
+    await db.query("insert into public.lg2_sugestao (modulo, texto) values (1, 'melhoria')");
+    await expect(db.query("select * from public.lg2_sugestao")).rejects.toThrow();
+    await expect(db.query("select * from public.lg2_sugestoes()")).rejects.toThrow("Acesso negado");
+    await db.exec("reset role");
+    await como(ADMIN);
+    const sugestoes = await db.query("select * from public.lg2_sugestoes()");
+    expect(Object.keys(sugestoes.rows[0]).sort()).toEqual(["criado_em", "grupo", "modulo", "texto"]);
+    const indicadores = await db.query<{ dados: { real: { erros: number; errosJornada: number; pessoas: number; porModulo: { facilRespostas: number; facilNotas: number[]; ajudouMedia: number; erros: number; abriram: number }[] } } }>("select public.lg2_indicadores_uso() as dados");
+    expect(indicadores.rows[0].dados.real).toMatchObject({ erros: 1, errosJornada: 1, pessoas: 1 });
+    expect(indicadores.rows[0].dados.real.porModulo[0]).toMatchObject({ facilRespostas: 1, facilNotas: [0, 0, 0, 0, 1], ajudouMedia: 4, erros: 0, abriram: 0 });
+    await db.exec("reset role");
   });
 
   it("aceita os eventos novos válidos e os antigos continuam aceitos", async () => {

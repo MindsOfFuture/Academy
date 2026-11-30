@@ -104,41 +104,95 @@
 
   function retorno(modulo, caixa) {
     var CHAVE = 'lg2-retorno-m' + modulo;
-    try { if (window.localStorage.getItem(CHAVE)) return; } catch { /* segue */ }
-    if (!caixa || !caixa.parentNode || caixa.parentNode.querySelector('.lg2-retorno')) return;
+    var etapa = '';
+    try { etapa = window.localStorage.getItem(CHAVE) || ''; } catch { /* segue */ }
+    if (etapa === 'concluido' || !caixa || !caixa.parentNode || caixa.parentNode.querySelector('.lg2-retorno')) return;
     var d = document.createElement('div');
     d.className = 'lg2-retorno';
     d.setAttribute('role', 'group');
-    d.setAttribute('aria-label', 'Essa etapa te ajudou?');
-    d.style.cssText = 'margin:16px 0;padding:12px 14px;border:1px solid #684A97;border-radius:12px;background:#fff;text-align:center;';
-    var t = document.createElement('p');
-    t.textContent = 'Essa etapa te ajudou?';
-    t.style.cssText = 'margin:0 0 8px;font-weight:700;color:#684A97;';
-    d.appendChild(t);
-    var linha = document.createElement('div');
-    linha.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;';
-    [[3, 'Sim'], [2, 'Mais ou menos'], [1, 'Não']].forEach(function (op) {
+    d.style.cssText = 'margin:16px 0;padding:12px 14px;border:1px solid #684A97;border-radius:12px;background:#fff;text-align:center;color:#684A97;';
+    function guardar(valor) { try { window.localStorage.setItem(CHAVE, valor); } catch { /* segue */ } }
+    function botao(texto, acao) {
       var b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = op[1];
-      b.setAttribute('data-nota', String(op[0]));
+      b.type = 'button'; b.textContent = texto;
       b.style.cssText = 'min-height:44px;padding:8px 16px;border-radius:999px;border:2px solid #684A97;background:#fff;color:#684A97;font:inherit;font-weight:700;cursor:pointer;';
-      b.addEventListener('click', function () {
-        enviar('lg2_feedback', ROTA_MODULO, { modulo: modulo, nota: op[0] });
-        try { window.localStorage.setItem(CHAVE, String(op[0])); } catch { /* segue */ }
-        d.textContent = 'Obrigado pelo retorno!';
-        d.style.color = '#684A97';
-        d.style.fontWeight = '700';
+      b.addEventListener('click', acao); return b;
+    }
+    function terminar() { guardar('concluido'); d.textContent = 'Obrigado pelo retorno!'; d.style.fontWeight = '700'; }
+    function sugestao() {
+      d.textContent = '';
+      var rotulo = document.createElement('label'); rotulo.textContent = 'Quer sugerir alguma melhoria? (opcional)';
+      rotulo.style.cssText = 'display:block;font-weight:700;';
+      var nota = document.createElement('p'); nota.textContent = 'Não escreva seu nome, telefone ou dados do seu negócio.';
+      nota.style.cssText = 'margin:4px 0 8px;font-size:0.9em;font-weight:400;';
+      var campo = document.createElement('textarea'); campo.maxLength = 500; campo.rows = 4;
+      campo.style.cssText = 'display:block;width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 12px;border:2px solid #684A97;border-radius:12px;font:inherit;color:#333;resize:vertical;';
+      rotulo.appendChild(nota); rotulo.appendChild(campo); d.appendChild(rotulo);
+      var enviarBotao = botao('Enviar', function () {
+        var texto = campo.value.trim();
+        if (!texto) { terminar(); return; }
+        enviarBotao.disabled = true;
+        try {
+          window.fetch('/api/lg2/sugestao', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ modulo: modulo, texto: texto }) }).then(function (r) {
+            if (r.ok) terminar(); else { enviarBotao.disabled = false; nota.textContent = 'Não foi possível enviar. Tente novamente ou pule esta etapa.'; }
+          }).catch(function () { enviarBotao.disabled = false; nota.textContent = 'Não foi possível enviar. Tente novamente ou pule esta etapa.'; });
+        } catch { enviarBotao.disabled = false; }
       });
-      linha.appendChild(b);
-    });
-    d.appendChild(linha);
+      var acoes = document.createElement('div'); acoes.style.cssText = 'display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px;';
+      acoes.appendChild(enviarBotao); acoes.appendChild(botao('Pular', terminar)); d.appendChild(acoes);
+    }
+    function pergunta(facilidade) {
+      d.textContent = '';
+      var titulo = facilidade ? 'Foi fácil de usar?' : 'Quanto essa etapa te ajudou?';
+      var pontas = facilidade ? ['Muito difícil', 'Muito fácil'] : ['Nada', 'Muito'];
+      d.setAttribute('aria-label', titulo);
+      var t = document.createElement('p'); t.textContent = titulo; t.style.cssText = 'margin:0 0 8px;font-weight:700;color:#684A97;'; d.appendChild(t);
+      var linha = document.createElement('div'); linha.style.cssText = 'display:flex;gap:6px;justify-content:center;';
+      [1, 2, 3, 4, 5].forEach(function (nota) {
+        var b = botao(String(nota), function () {
+          enviar(facilidade ? 'lg2_ease' : 'lg2_feedback', ROTA_MODULO, { modulo: modulo, nota: nota });
+          guardar(facilidade ? 'sugestao' : String(nota));
+          if (facilidade) sugestao(); else pergunta(true);
+        });
+        b.style.cssText += 'width:48px;height:48px;padding:0;border-radius:50%;flex:0 0 auto;';
+        b.setAttribute('data-nota', String(nota));
+        b.setAttribute('aria-label', nota + ' de 5' + (nota === 1 ? ' (' + pontas[0] + ')' : nota === 5 ? ' (' + pontas[1] + ')' : ''));
+        linha.appendChild(b);
+      });
+      d.appendChild(linha);
+      var legenda = document.createElement('div'); legenda.setAttribute('aria-hidden', 'true');
+      legenda.style.cssText = 'display:flex;justify-content:space-between;max-width:270px;margin:6px auto 0;font-size:0.85em;';
+      pontas.forEach(function (p) { var x = document.createElement('span'); x.textContent = p; legenda.appendChild(x); });
+      d.appendChild(legenda);
+    }
     caixa.parentNode.insertBefore(d, caixa);
+    if (etapa === 'sugestao') sugestao(); else pergunta(!!etapa);
   }
 
   try {
     var script = document.currentScript;
     var modulo = Number(script && script.getAttribute('data-modulo'));
+    var moduloErro = modulo >= 1 && modulo <= 10 && Math.floor(modulo) === modulo ? modulo : 0;
+    var erros = 0;
+    function registrarErro(ev) {
+      try {
+        if (erros >= 5 || !noSite(window.location)) return;
+        var parte = 'outro';
+        if (ev && ev.filename) {
+          try {
+          var url = new URL(ev.filename, window.location.href);
+          if (url.origin === window.location.origin) {
+            var nome = url.pathname.split('/').pop().toLowerCase();
+            var encontrado = /^(app|motor|padrao|diagrama|metricas|jornada|diagnostico)\d*\.js$/.exec(nome);
+            if (encontrado) parte = encontrado[1];
+          }
+          } catch { /* nome desconhecido */ }
+        }
+        erros++; enviar('lg2_app_error', moduloErro === 0 ? '/lg2/jornada' : ROTA_MODULO, { modulo: moduloErro, parte: parte });
+      } catch { /* nunca atrapalha */ }
+    }
+    window.addEventListener('error', registrarErro);
+    window.addEventListener('unhandledrejection', registrarErro);
     if (!(modulo >= 1 && modulo <= 10 && Math.floor(modulo) === modulo)) return;
 
     enviar('lg2_module_opened', ROTA_MODULO, { modulo: modulo });
