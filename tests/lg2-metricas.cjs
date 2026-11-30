@@ -104,19 +104,20 @@ function arquivo(urlPath) {
       checks += 4;
     }
 
-    // Jornada: carregar não envia nada; o envio de fim existe.
+    // Jornada: carregar só avisa a abertura (com a origem); o envio de fim existe.
     enviados.length = 0;
     await page.goto(`${PRODUCAO}/lg2/jornada/`);
     await page.waitForLoadState('load');
     await page.waitForTimeout(300);
     const daJornada = enviados.filter((b) => b.events[0].route === '/lg2/jornada');
-    assert.deepEqual(daJornada, [], 'abrir a jornada não conta como fim');
+    assert.deepEqual(daJornada.map((b) => [b.events[0].eventName, b.events[0].metadata]),
+      [['lg2_journey_opened', { origem: 'direto' }]], 'abrir a jornada só avisa a abertura, não o fim');
     assert.equal(await page.evaluate(() => typeof window.LG2Metricas.enviar), 'function');
     checks += 2;
 
     assert.deepEqual(erros, []);
     checks += 1;
-    console.log(`PASS ${checks} checagens · 10 módulos avisam abertura e conclusão (uma vez) só no site; nada em 127.0.0.1; jornada sem envio ao abrir`);
+    console.log(`PASS ${checks} checagens · 10 módulos avisam abertura e conclusão (uma vez) só no site; nada em 127.0.0.1; jornada avisa só a abertura`);
   } finally {
     await browser.close();
     server.close();

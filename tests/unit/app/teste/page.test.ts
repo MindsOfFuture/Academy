@@ -14,11 +14,22 @@ describe("/teste usa a conta normal do site", () => {
 
   it("quem já entrou vai direto para a jornada", async () => {
     usuarioMock.mockResolvedValue("user-1");
-    await expect(TestePage()).rejects.toThrow("REDIRECT:/lg2/jornada/index.html");
+    await expect(TestePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/lg2/jornada/index.html");
   });
 
   it("quem não entrou vai para o cadastro e volta para a jornada", async () => {
     usuarioMock.mockResolvedValue(null);
-    await expect(TestePage()).rejects.toThrow("REDIRECT:/auth?next=%2Flg2%2Fjornada%2Findex.html&modo=cadastro");
+    await expect(TestePage({ searchParams: Promise.resolve({}) })).rejects.toThrow("REDIRECT:/auth?next=%2Flg2%2Fjornada%2Findex.html&modo=cadastro");
+  });
+
+  it("leva a origem do link de divulgação até a jornada e ignora origem desconhecida", async () => {
+    usuarioMock.mockResolvedValue("user-1");
+    await expect(TestePage({ searchParams: Promise.resolve({ origem: "lancamento" }) }))
+      .rejects.toThrow("REDIRECT:/lg2/jornada/index.html?origem=lancamento");
+    await expect(TestePage({ searchParams: Promise.resolve({ origem: "<x>" }) }))
+      .rejects.toThrow("REDIRECT:/lg2/jornada/index.html");
+    usuarioMock.mockResolvedValue(null);
+    await expect(TestePage({ searchParams: Promise.resolve({ origem: "whatsapp" }) }))
+      .rejects.toThrow("REDIRECT:/auth?next=%2Flg2%2Fjornada%2Findex.html%3Forigem%3Dwhatsapp&modo=cadastro");
   });
 });

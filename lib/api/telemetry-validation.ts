@@ -42,6 +42,7 @@ const EVENT_KEYS = new Set([
 const BANNED_METADATA_KEY = /(name|nome|email|e-mail|cpf|document|phone|telefone|ip|referrer|query|hash|selector|seletor|user.?agent|message|mensagem|content|conteudo|conteúdo|answer|resposta|file|arquivo|comment|comentario|comentário)/i;
 
 const LG2_MODULOS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
+const LG2_ORIGENS = ["lancamento", "divulgacao", "whatsapp", "instagram", "email", "direto", "outro"] as const;
 
 const METADATA_RULES: Record<LearningEventName, Record<string, readonly (string | number | boolean)[]>> = {
   session_started: {},
@@ -60,6 +61,10 @@ const METADATA_RULES: Record<LearningEventName, Record<string, readonly (string 
   lg2_module_opened: { modulo: LG2_MODULOS },
   lg2_module_completed: { modulo: LG2_MODULOS },
   lg2_journey_completed: {},
+  lg2_journey_opened: { origem: LG2_ORIGENS },
+  lg2_prompt_copied: { modulo: LG2_MODULOS },
+  lg2_tool_used: { modulo: LG2_MODULOS, acao: ["instrumentos", "imprimir"] },
+  lg2_feedback: { modulo: LG2_MODULOS, nota: [1, 2, 3] },
 };
 
 const REQUIRED_CONTEXT: Partial<Record<LearningEventName, readonly (keyof LearningEventInput)[]>> = {

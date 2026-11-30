@@ -88,6 +88,10 @@ export const LEARNING_EVENT_NAMES = [
   "lg2_module_opened",
   "lg2_module_completed",
   "lg2_journey_completed",
+  "lg2_journey_opened",
+  "lg2_prompt_copied",
+  "lg2_tool_used",
+  "lg2_feedback",
 ] as const;
 
 export type LearningEventName = (typeof LEARNING_EVENT_NAMES)[number];
@@ -109,6 +113,10 @@ export const LEARNING_EVENT_LABELS: Record<LearningEventName, string> = {
   lg2_module_opened: "Módulo do Lab. de Gestão aberto",
   lg2_module_completed: "Módulo do Lab. de Gestão concluído",
   lg2_journey_completed: "Jornada do Lab. de Gestão concluída",
+  lg2_journey_opened: "Empreenda+ aberto",
+  lg2_prompt_copied: "Pedido para IA copiado",
+  lg2_tool_used: "Instrumento do Empreenda+ usado",
+  lg2_feedback: "Retorno sobre a etapa",
 };
 
 export interface LearningEventInput {

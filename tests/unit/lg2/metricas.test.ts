@@ -101,17 +101,77 @@ describe("métricas do LG2 (js/metricas.js)", () => {
     dom.window.close();
   });
 
-  it("na jornada só expõe o envio, e o fim da jornada passa na validação", async () => {
-    const { dom, fetchMock, corpos } = abrir("https://academy.example.org/lg2/jornada/", "", null);
-    expect(fetchMock).not.toHaveBeenCalled();
+  it("na jornada só avisa a abertura e expõe o envio; o fim da jornada passa na validação", async () => {
+    const { dom, corpos } = abrir("https://academy.example.org/lg2/jornada/", "", null);
+    expect(corpos().map((c) => c.events[0].eventName)).toEqual(["lg2_journey_opened"]);
     const api = (dom.window as unknown as { LG2Metricas: { enviar: (e: string, r: string, m: object) => boolean } }).LG2Metricas;
     expect(api.enviar("lg2_journey_completed", "/lg2/jornada", {})).toBe(true);
-    expect(() => validateLearningEventBatch(corpos()[0])).not.toThrow();
+    for (const b of corpos()) expect(() => validateLearningEventBatch(b)).not.toThrow();
     dom.window.close();
   });
 
   it("a jornada avisa o fim uma vez, ao mostrar o resumo", () => {
     const jornada = readFileSync(`${LG2}/jornada/js/jornada.js`, "utf8");
     expect(jornada).toMatch(/if \(!jornadaAvisada\) \{\s*jornadaAvisada = true;[\s\S]*?LG2Metricas\.enviar\('lg2_journey_completed', '\/lg2\/jornada', \{\}\)/);
+  });
+});
+
+describe("indicadores do Empreenda+ (artigo INTED)", () => {
+  const SITE = "https://mindsofthefuture.com.br/lg2/turma-b/m07/index.html";
+  const FIM = '<div class="acoes lg2-proximo"><a href="#">Ir</a></div><button id="inst">Instrumentos</button>';
+  const nomes = (c: () => { events: { eventName: string; metadata: unknown }[] }[]) =>
+    c().map((b) => b.events[0]);
+
+  it("conta cópia de pedido, instrumentos, impressão e o retorno, e o servidor aceita tudo", async () => {
+    const { dom, corpos } = abrir(SITE, FIM);
+    const w = dom.window;
+    await tick();
+    w.document.dispatchEvent(new w.Event("copy"));
+    (w.document.getElementById("inst") as HTMLElement).click();
+    w.dispatchEvent(new w.Event("beforeprint"));
+    const botao = w.document.querySelector('.lg2-retorno button[data-nota="3"]') as HTMLElement;
+    expect(botao).toBeTruthy();
+    botao.click();
+    await tick();
+    const ev = nomes(corpos);
+    expect(ev.map((e) => e.eventName)).toEqual([
+      "lg2_module_opened", "lg2_module_completed", "lg2_prompt_copied", "lg2_tool_used", "lg2_tool_used", "lg2_feedback",
+    ]);
+    expect(ev[3].metadata).toEqual({ modulo: 7, acao: "instrumentos" });
+    expect(ev[4].metadata).toEqual({ modulo: 7, acao: "imprimir" });
+    expect(ev[5].metadata).toEqual({ modulo: 7, nota: 3 });
+    expect(w.document.querySelector(".lg2-retorno")?.textContent).toBe("Obrigado pelo retorno!");
+    for (const b of corpos()) expect(() => validateLearningEventBatch(b)).not.toThrow();
+    w.close();
+  });
+
+  it("não pergunta de novo o retorno de uma etapa já respondida", async () => {
+    const { dom } = abrir(SITE, "");
+    dom.window.localStorage.setItem("lg2-retorno-m7", "3");
+    dom.window.document.body.insertAdjacentHTML("beforeend", FIM);
+    await tick();
+    expect(dom.window.document.querySelector(".lg2-retorno")).toBeNull();
+    dom.window.close();
+  });
+
+  it.each([
+    ["?origem=lancamento", "", "lancamento"],
+    ["?origem=qualquer", "", "outro"],
+    ["", "https://l.instagram.com/x", "instagram"],
+    ["", "https://web.whatsapp.com/", "whatsapp"],
+    ["", "", "direto"],
+  ])("jornada avisa a origem uma vez por sessão (%s %s)", async (busca, ref, esperado) => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true });
+    const dom = new JSDOM(`<!doctype html><body><script>${CODIGO}</script></body>`, {
+      url: `https://mindsofthefuture.com.br/lg2/jornada/index.html${busca}`,
+      referrer: ref || undefined,
+      runScripts: "dangerously",
+      beforeParse(window) { (window as unknown as { fetch: unknown }).fetch = fetchMock; },
+    });
+    const b = (fetchMock.mock.calls as Chamada[]).map(([, i]) => JSON.parse(String(i.body)));
+    expect(b).toHaveLength(1);
+    expect(b[0].events[0]).toMatchObject({ eventName: "lg2_journey_opened", route: "/lg2/jornada", metadata: { origem: esperado } });
+    expect(() => validateLearningEventBatch(b[0])).not.toThrow();
+    dom.window.close();
   });
 });
