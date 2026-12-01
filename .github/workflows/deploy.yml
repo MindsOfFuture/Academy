@@ -89,9 +89,17 @@ jobs:
   smoke:
     needs: deploy
     if: needs.deploy.outputs.publicou == 'true'
-    # Playwright 1.57 não suporta Ubuntu 26.04 (ubuntu-latest desde out/2026). Volta para ubuntu-latest ao subir o Playwright para 1.65+.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    # Navegador já vem na imagem oficial (a mesma do playwright.yml): o
+    # "playwright install --with-deps" travava e estourava o limite antes do smoke rodar.
+    # A tag acompanha o @playwright/test do package-lock.
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble
+    # No container o shell padrão é sh; o aviso usa $'\n' e ${VAR::7}, que são bash.
+    defaults:
+      run:
+        shell: bash
+    timeout-minutes: 8
     env:
       PLAYWRIGHT_BASE_URL: https://mindsofthefuture.com.br
       DEPLOY_SHA: ${{ needs.deploy.outputs.commit }}
@@ -107,10 +115,12 @@ jobs:
           node-version: '20'
           cache: 'npm'
 
-      - name: Instalar dependências e Chromium
+      # curl e jq são usados nos passos abaixo; a imagem pode não trazer o jq.
+      - name: Instalar dependências
         run: |
+          command -v jq >/dev/null && command -v curl >/dev/null \
+            || { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends jq curl >/dev/null; }
           npm ci
-          npx playwright install --with-deps chromium
 
       # O restart dá alguns segundos de 502 (deploy-vps.md, "Não feito de propósito").
       - name: Esperar o site responder
