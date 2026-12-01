@@ -23,7 +23,11 @@ describe("aba Treinamentos", () => {
     render(await TreinamentosPage());
     expect(screen.getByRole("heading", { name: "Publicar vídeo" })).toBeInTheDocument();
     expect(screen.getByText("Vídeo 1 · 1 de 2 bolsistas abriram")).toBeInTheDocument();
-    expect(screen.getByText("Ana Silva")).toBeInTheDocument();
+    // Resumo por pessoa + detalhe por vídeo: Ana aparece nos dois.
+    expect(screen.getAllByText("Ana Silva")).toHaveLength(2);
+    expect(screen.getByText("1 de 1")).toBeInTheDocument();
+    expect(screen.getByText("0 de 1")).toBeInTheDocument();
+    expect(screen.getByText("1/2 viram")).toBeInTheDocument();
     expect(screen.getByText("não abriu")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Assistir" })).toBeInTheDocument();
   });

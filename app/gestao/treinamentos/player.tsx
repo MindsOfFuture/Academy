@@ -1,6 +1,6 @@
 "use client";
 
-import { BOTAO_PRIMARIO } from "@/components/ui/botoes";
+import { BOTAO_SECUNDARIO } from "@/components/ui/botoes";
 import { useEffect, useRef, useState } from "react";
 import type { VideoTreinamento } from "@/lib/api/gestao/treinamentos";
 import { registrarTreinamentoAction } from "./actions";
@@ -11,7 +11,13 @@ const ORIGEM = "https://www.youtube-nocookie.com";
  * Vídeo fechado até a pessoa tocar em "Assistir": o toque registra que ela abriu.
  * O fim do vídeo chega pelas mensagens do próprio player do YouTube (estado 0).
  */
-export function PlayerTreinamento({ video }: { video: VideoTreinamento }) {
+export function PlayerTreinamento({
+  video,
+  visualizacoes,
+}: {
+  video: VideoTreinamento;
+  visualizacoes?: { abertas: number; total: number };
+}) {
   const [aberto, setAberto] = useState(false);
   const [concluido, setConcluido] = useState(video.concluido);
   const quadro = useRef<HTMLIFrameElement>(null);
@@ -49,8 +55,19 @@ export function PlayerTreinamento({ video }: { video: VideoTreinamento }) {
       <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
         <h2 className="font-semibold"><span className="text-[#684A97]">Vídeo {video.numero}</span> · {video.titulo}</h2>
         <div className="flex items-center gap-2">
-          {concluido && <span className="rounded-full bg-[#684A97] px-3 py-1 text-xs font-semibold text-white">Assistido</span>}
-          {!aberto && <button type="button" onClick={abrir} className={BOTAO_PRIMARIO}>Assistir</button>}
+          {concluido && (
+            <span className="rounded-full bg-[#684A97] px-3 py-1 text-xs font-semibold text-white">Assistido</span>
+          )}
+          {visualizacoes && (
+            <span className={`text-xs ${visualizacoes.abertas === 0 ? "text-[#E8473A]" : "text-gray-500"}`}>
+              {visualizacoes.abertas}/{visualizacoes.total} viram
+            </span>
+          )}
+          {!aberto && (
+            <button type="button" onClick={abrir} className={BOTAO_SECUNDARIO}>
+              Assistir
+            </button>
+          )}
         </div>
       </div>
       {aberto ? (

@@ -88,13 +88,23 @@ function botoes(linha: HTMLElement): string[] {
 }
 
 describe("tela de equipe com papéis acumulados", () => {
+  it("filtra a equipe por bolsa e coordenação", async () => {
+    render(await EquipePage(SEM_PARAMS));
+    fireEvent.click(screen.getByRole("button", { name: "Sem bolsa (2)" }));
+    expect(screen.getByText("Bia Só Bolsista", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Edu Com Bolsa", { exact: false })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Coordenação (2)" }));
+    expect(screen.getByText("Dani Só Coordenação", { exact: false })).toBeInTheDocument();
+    expect(screen.queryByText("Bia Só Bolsista", { exact: false })).not.toBeInTheDocument();
+  });
+
   it("mostra os dois selos e oferece tirar um papel só a quem tem os dois", async () => {
     render(await EquipePage(SEM_PARAMS));
 
     const cris = linhaDe("Cris Coordenação e Bolsa");
     expect(within(cris).getByText("Coordenação")).toBeInTheDocument();
     expect(within(cris).getByText("Bolsista")).toBeInTheDocument();
-    expect(within(cris).getByText("Sem bolsa vigente")).toBeInTheDocument();
+    expect(within(cris).getByText("sem bolsa")).toBeInTheDocument();
     expect(botoes(cris)).toEqual(["Tirar papel de coordenação", "Tirar papel de bolsista", "Desligar"]);
 
     const dani = linhaDe("Dani Só Coordenação");
@@ -141,8 +151,11 @@ describe("tela de equipe com papéis acumulados", () => {
       this.open = true;
     };
     render(await EquipePage(SEM_PARAMS));
-    expect(within(linhaDe("Bia Só Bolsista")).getByRole("link", { name: "Registro de atividades" })).toHaveAttribute("href", "?registro=bia");
-    expect(within(linhaDe("Dani Só Coordenação")).queryByRole("link", { name: "Registro de atividades" })).toBeNull();
+    expect(within(linhaDe("Bia Só Bolsista")).getByRole("link", { name: "Ver registro" })).toHaveAttribute(
+      "href",
+      "?registro=bia",
+    );
+    expect(within(linhaDe("Dani Só Coordenação")).queryByRole("link", { name: "Ver registro" })).toBeNull();
     cleanup();
 
     render(await EquipePage({ searchParams: Promise.resolve({ registro: "bia", mes: "2026-10" }) }));

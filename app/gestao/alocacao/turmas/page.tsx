@@ -67,8 +67,15 @@ export default async function TurmasPage() {
                 </li>
               </ul>
               {/* As chaves remontam os formulários com o que foi salvo (ver a página do encontro). */}
-              <FormSituacaoTurma key={`${t.status}|${t.motivo}`} turma={t} />
-              <details className="text-sm">
+              {/* Ações numa linha só; a que abre ocupa a largura toda. */}
+              <div className="flex flex-wrap gap-x-6">
+              <details className="text-sm open:basis-full">
+                <summary className="flex min-h-11 cursor-pointer items-center font-medium text-[#684A97] md:min-h-8">
+                  Mudar situação
+                </summary>
+                <FormSituacaoTurma key={`${t.status}|${t.motivo}`} turma={t} />
+              </details>
+              <details className="text-sm open:basis-full">
                 <summary className="min-h-11 md:min-h-8 flex items-center cursor-pointer font-medium text-[#684A97]">
                   Alunos{t.alunos.length > 0 && ` (${t.alunos.length})`}
                 </summary>
@@ -76,12 +83,13 @@ export default async function TurmasPage() {
                   <FormAlunos key={t.alunos.map((a) => a.id).join()} turma={t} />
                 </div>
               </details>
-              <details className="text-sm">
+              <details className="text-sm open:basis-full">
                 <summary className="min-h-11 md:min-h-8 flex items-center cursor-pointer font-medium text-[#684A97]">Editar nome</summary>
                 <div className="pt-3">
                   <FormTurma key={t.nome} escolas={opcoesEscola} turma={t} />
                 </div>
               </details>
+              </div>
             </li>
           ))}
           {turmas.length === 0 && <li className="p-4 text-sm text-muted-foreground">Nenhuma turma cadastrada.</li>}
@@ -95,14 +103,16 @@ export default async function TurmasPage() {
         </h2>
         <AcaoComFormulario rotulo="Nova escola"><FormEscola /></AcaoComFormulario>
         </div>
-        <ul className="divide-y rounded-lg border bg-white text-sm shadow-sm">
+        <ul className="grid gap-2 text-sm lg:grid-cols-2">
           {escolas.map((e) => (
-            <li key={e.id} className="space-y-2 p-3">
-              <p>
-                {e.nome} · {e.categoria} · {e.cidade}
-              </p>
+            <li key={e.id} className="rounded-lg border bg-white p-3 shadow-sm">
               <details>
-                <summary className="min-h-11 md:min-h-8 flex items-center cursor-pointer font-medium text-[#684A97]">Editar</summary>
+                <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-medium text-[#684A97]">
+                  <span className="text-gray-900">
+                    {e.nome} · {e.categoria} · {e.cidade}
+                  </span>
+                  Editar
+                </summary>
                 <div className="pt-3">
                   <FormEscola key={[e.nome, e.categoria, e.cidade].join("|")} escola={e} />
                 </div>

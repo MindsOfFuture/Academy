@@ -330,43 +330,31 @@ export function AcoesMembro({
   desligado: boolean;
   temAlocacao: boolean;
 }) {
-  // Mesmas três colunas em toda linha (Papéis · Desligar · Remover): os botões
-  // ficam um embaixo do outro na lista, mesmo quando falta algum.
   return (
-    <div className="grid grid-cols-[auto_auto_auto] items-start justify-start gap-2 md:justify-end">
-      {desligado ? (
-        <span aria-hidden className="w-28" />
-      ) : (
-        <details className="group relative">
-          <summary
-            className={cn(BOTAO_SECUNDARIO, "w-28 list-none cursor-pointer [&::-webkit-details-marker]:hidden")}
-          >
-            Papéis <span aria-hidden className="transition-transform group-open:rotate-180">▾</span>
-          </summary>
-          <div className="absolute right-0 z-20 mt-2 w-60 rounded-lg border bg-white p-1 shadow-lg">
-            <BotoesPapel userProfileId={userProfileId} nome={nome} papeis={papeis} />
-          </div>
-        </details>
-      )}
-      <BotaoAcao
-        acao={desligamentoAction}
-        campos={{ userProfileId, acao: desligado ? "reativar" : "desligar" }}
-        rotulo={desligado ? "Reativar" : "Desligar"}
-        confirmar={desligado ? undefined : `Desligar ${nome}? O acesso é cortado agora e o histórico fica.`}
-        className="w-28"
-      />
-      {temAlocacao ? (
-        <span aria-hidden className="w-24" />
-      ) : (
+    <details className="group relative self-start md:self-center">
+      <summary className={cn(BOTAO_SECUNDARIO, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+        Mais ▾
+      </summary>
+      <div className="absolute right-0 z-20 mt-2 flex w-60 flex-col items-stretch gap-1 rounded-lg border bg-white p-1 shadow-lg">
+        {!desligado && <BotoesPapel userProfileId={userProfileId} nome={nome} papeis={papeis} />}
         <BotaoAcao
-          acao={removerMembroAction}
-          campos={{ userProfileId }}
-          rotulo="Remover"
-          variante="destructive"
-          confirmar={`Remover ${nome} da equipe? Só é possível porque a pessoa nunca foi alocada.`}
-          className="w-24"
+          acao={desligamentoAction}
+          campos={{ userProfileId, acao: desligado ? "reativar" : "desligar" }}
+          rotulo={desligado ? "Reativar" : "Desligar"}
+          confirmar={desligado ? undefined : `Desligar ${nome}? O acesso é cortado agora e o histórico fica.`}
+          className={desligado ? "w-full" : "w-full text-red-600"}
         />
-      )}
-    </div>
+        {!temAlocacao && (
+          <BotaoAcao
+            acao={removerMembroAction}
+            campos={{ userProfileId }}
+            rotulo="Remover da equipe"
+            variante="destructive"
+            confirmar={`Remover ${nome} da equipe? Só é possível porque a pessoa nunca foi alocada.`}
+            className="w-full"
+          />
+        )}
+      </div>
+    </details>
   );
 }

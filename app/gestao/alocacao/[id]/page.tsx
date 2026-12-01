@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { mudancaHistorico, valorHistorico } from "@/lib/api/gestao/historico-legivel";
 import { notFound } from "next/navigation";
 import { chamadaDoEncontro, historicoDoEncontro, listarEspacos, listarTurmas, obterEncontro } from "@/lib/api/gestao/alocacao";
 import { listEscolas } from "@/lib/api/gestao/entities";
@@ -58,7 +59,7 @@ function valorLegivel(v: unknown, espacos: Map<string, string> = new Map()): str
   if (typeof v === "string" && v in TIPO_ENCONTRO) return TIPO_ENCONTRO[v as keyof typeof TIPO_ENCONTRO];
   if (typeof v === "string" && espacos.has(v)) return espacos.get(v)!;
   if (typeof v === "string" && /^\d{2}:\d{2}:\d{2}$/.test(v)) return v.slice(0, 5);
-  return String(v);
+  return valorHistorico(v, espacos);
 }
 
 export default async function EncontroPage({ params }: { params: Promise<{ id: string }> }) {
@@ -82,8 +83,16 @@ export default async function EncontroPage({ params }: { params: Promise<{ id: s
   const foraDoEncontro = ativos.filter((p) => !jaAlocados.has(p.id));
   const cancelado = Boolean(encontro.canceladoEm);
   const comecou = jaComecou(encontro);
-  // Espaço, turma e escola gravados como id aparecem pelo nome no histórico.
-  const nomePorId = new Map([...espacos, ...turmas, ...escolas].map((s) => [s.id, s.nome]));
+  // Espaço, turma, escola e pessoa gravados como id aparecem pelo nome no histórico.
+  const nomePorId = new Map(
+    [
+      ...espacos,
+      ...turmas,
+      ...escolas,
+      ...equipe.map((m) => ({ id: m.userProfileId, nome: m.nome })),
+      ...encontro.alocacoes.map((a) => ({ id: a.bolsistaId, nome: a.bolsistaNome })),
+    ].map((s) => [s.id, s.nome]),
+  );
   // O espaço atual continua na lista mesmo se ficou inativo.
   const opcoesEspaco = espacos.filter((s) => s.ativo || s.id === encontro.espacoId).map((s) => ({ id: s.id, nome: s.nome }));
 
@@ -125,7 +134,7 @@ export default async function EncontroPage({ params }: { params: Promise<{ id: s
           />
         )}
         {encontro.turmaStatus === "nao_abriu" && (
-          <p className="rounded-md bg-[#FDCF60]/40 p-2 text-sm">
+          <p className="rounded-md bg-[#E8473A]/10 p-2 text-sm">
             A turma está como “{STATUS_TURMA.nao_abriu}”: este encontro fica visível como previsto e não conta horas.
           </p>
         )}
@@ -142,7 +151,14 @@ export default async function EncontroPage({ params }: { params: Promise<{ id: s
             Cancelado em {dataHoraBr(encontro.canceladoEm!)}: {encontro.motivoCancelamento}. Não conta horas.
           </p>
         ) : (
-          !encontro.concluidoEm && <FormCancelarEncontro encontroId={encontro.id} />
+          !encontro.concluidoEm && (
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-red-600 md:min-h-8">
+                Cancelar este encontro…
+              </summary>
+              <FormCancelarEncontro encontroId={encontro.id} />
+            </details>
+          )
         )}
       </section>
 
@@ -152,37 +168,59 @@ export default async function EncontroPage({ params }: { params: Promise<{ id: s
         </h3>
         <ul className="divide-y rounded-lg border bg-white shadow-sm">
           {encontro.alocacoes.map((a) => (
-            <li key={a.id} className="space-y-3 p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+            <li key={a.id} className="px-4 py-3">
+              {cancelado ? (
                 <Resumo a={a} mostrarAtraso />
-                {!cancelado && (
-                  <FormRemoverAlocacao alocacaoId={a.id} nome={a.bolsistaNome} />
-                )}
-              </div>
-              {!cancelado && (
-                <FormAlocacao
-                  // Remonta com o que foi salvo: depois de enviar, o React volta o formulário
-                  // ao valor com que ele nasceu, e o campo mostraria o valor antigo.
-                  key={[a.situacao, a.inicio, a.fim, a.cobertoPor, a.motivo, a.atrasoMinutos, a.funcao].join("|")}
-                  alocacao={a}
-                  pessoas={ativos}
-                  substitutos={foraDoEncontro}
-                  limites={{ inicio: encontro.inicio, fim: encontro.fim }}
-                />
+              ) : (
+                <details className="group">
+                  <summary className="flex cursor-pointer list-none flex-col gap-2 sm:flex-row sm:items-start sm:justify-between [&::-webkit-details-marker]:hidden">
+                    <Resumo a={a} mostrarAtraso />
+                    <span className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-[#684A97] md:min-h-8">
+                      <span className="group-open:hidden">Editar presença ▾</span>
+                      <span className="hidden group-open:inline">Fechar ▴</span>
+                    </span>
+                  </summary>
+                  <div className="mt-3 space-y-3 border-t pt-3">
+                    <FormAlocacao
+                      // Remonta com o que foi salvo: depois de enviar, o React volta o formulário
+                      // ao valor com que ele nasceu, e o campo mostraria o valor antigo.
+                      key={[a.situacao, a.inicio, a.fim, a.cobertoPor, a.motivo, a.atrasoMinutos, a.funcao].join("|")}
+                      alocacao={a}
+                      pessoas={ativos}
+                      substitutos={foraDoEncontro}
+                      limites={{ inicio: encontro.inicio, fim: encontro.fim }}
+                    />
+                    <div className="flex justify-end">
+                      <FormRemoverAlocacao alocacaoId={a.id} nome={a.bolsistaNome} />
+                    </div>
+                  </div>
+                </details>
               )}
             </li>
           ))}
           {encontro.alocacoes.length === 0 && <li className="p-4 text-sm text-muted-foreground">Ninguém alocado.</li>}
         </ul>
-        {!cancelado && <FormAlocar encontroId={encontro.id} pessoas={foraDoEncontro} />}
+        {!cancelado && (
+          <details className="rounded-lg border bg-white p-4 shadow-sm">
+            <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-[#684A97] md:min-h-8">
+              + Acrescentar pessoas
+            </summary>
+            <div className="mt-3">
+              <FormAlocar encontroId={encontro.id} pessoas={foraDoEncontro} />
+            </div>
+          </details>
+        )}
       </section>
       </SalvarTudo>
 
-      <section aria-labelledby="historico" className="space-y-3">
-        <h3 id="historico" className="text-lg font-semibold">
-          Histórico
-        </h3>
-        <ol className="space-y-2">
+      <details aria-labelledby="historico">
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2">
+          <span id="historico" className="text-lg font-semibold">
+            Histórico
+          </span>
+          <span className="text-sm text-muted-foreground">({historico.length} alterações)</span>
+        </summary>
+        <ol className="mt-3 space-y-2">
           {historico.map((h, i) => (
             <li key={i} className="rounded-lg border bg-white p-3 text-sm">
               <p className="text-muted-foreground">
@@ -199,21 +237,26 @@ export default async function EncontroPage({ params }: { params: Promise<{ id: s
                 <ul className="mt-1">
                   {h.mudancas.map((m) => (
                     <li key={m.campo}>
-                      {CAMPO[m.campo] ?? m.campo}: {valorLegivel(m.antes, nomePorId)} → {valorLegivel(m.depois, nomePorId)}
+                      {mudancaHistorico(
+                        m.campo,
+                        CAMPO[m.campo] ?? m.campo,
+                        valorLegivel(m.antes, nomePorId),
+                        valorLegivel(m.depois, nomePorId),
+                      )}
                     </li>
                   ))}
                 </ul>
               )}
               {h.acao === "insert" && h.tabela === "agenda_bolsista" && (
-                <p>{valorLegivel(h.mudancas.find((m) => m.campo === "bolsista_id")?.depois)}</p>
+                <p>{valorLegivel(h.mudancas.find((m) => m.campo === "bolsista_id")?.depois, nomePorId)}</p>
               )}
               {h.acao === "delete" && (
-                <p>{valorLegivel(h.mudancas.find((m) => m.campo === "bolsista_id")?.antes)}</p>
+                <p>{valorLegivel(h.mudancas.find((m) => m.campo === "bolsista_id")?.antes, nomePorId)}</p>
               )}
             </li>
           ))}
         </ol>
-      </section>
+      </details>
     </div>
   );
 }

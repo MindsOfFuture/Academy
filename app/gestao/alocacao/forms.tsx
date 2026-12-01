@@ -528,7 +528,12 @@ export function FormCancelarEncontro({ encontroId }: { encontroId: string }) {
         <span className={rotuloCampo}>Motivo do cancelamento</span>
         <Input name="motivo" required minLength={3} maxLength={500} placeholder="Escola suspendeu as aulas…" />
       </label>
-      <Button type="submit" variant="destructive" disabled={enviando} className={BOTAO_PERIGO}>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={enviando}
+        className={`${BOTAO_PERIGO} border border-red-200 bg-white`}
+      >
         Cancelar encontro
       </Button>
       <Aviso estado={estado} />
@@ -579,12 +584,7 @@ export function FormConcluirEncontro({
 
   return (
     <>
-      <Button
-        type="button"
-        size="sm"
-        className="bg-green-700 text-white hover:bg-green-800"
-        onClick={() => janelaRef.current?.showModal()}
-      >
+      <Button type="button" size="sm" className={BOTAO_PRIMARIO} onClick={() => janelaRef.current?.showModal()}>
         Concluir encontro
       </Button>
       <dialog
@@ -616,7 +616,7 @@ export function FormConcluirEncontro({
             <Button type="button" variant="outline" onClick={() => janelaRef.current?.close()}>
               Voltar
             </Button>
-            <Button type="submit" disabled={enviando} className="bg-green-700 text-white hover:bg-green-800">
+            <Button type="submit" disabled={enviando} className={BOTAO_PRIMARIO}>
               {enviando ? "Concluindo…" : "Concluir"}
             </Button>
           </div>

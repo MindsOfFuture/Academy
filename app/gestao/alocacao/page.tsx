@@ -1,4 +1,5 @@
-import { classeFiltro } from "@/components/ui/botoes";
+import { AcaoComFormulario } from "@/components/ui/acao-formulario";
+import { BOTAO_SECUNDARIO, classeFiltro } from "@/components/ui/botoes";
 import Link from "next/link";
 import { equipesRecentes, listarEncontrosDoMes, listarEspacos, listarTurmas } from "@/lib/api/gestao/alocacao";
 import { listEscolas } from "@/lib/api/gestao/entities";
@@ -25,12 +26,7 @@ function CartaoEncontro({ e }: { e: Encontro }) {
   const cancelado = Boolean(e.canceladoEm);
   const naoAbriu = e.turmaStatus === "nao_abriu";
   const equipe = presentes(e);
-  const estilo =
-    cancelado || naoAbriu
-      ? "bg-gray-50 text-gray-500 line-through"
-      : e.concluidoEm
-        ? "border-green-300 bg-green-50 text-green-900"
-        : "bg-white";
+  const estilo = `${equipe.length ? "border-l-[#684A97] bg-[#684A97]/5" : "border-l-[#E8473A] bg-[#E8473A]/5"} ${cancelado || naoAbriu ? "text-gray-500 line-through" : ""}`;
   return (
     <div className="flex items-start gap-1">
       <CaixaLote
@@ -41,7 +37,7 @@ function CartaoEncontro({ e }: { e: Encontro }) {
       />
       <Link
         href={`/gestao/alocacao/${e.id}`}
-        className={`block min-w-0 flex-1 rounded-md border p-2 text-xs hover:border-[#684A97] ${estilo}`}
+        className={`block min-w-0 flex-1 rounded-md border border-l-4 p-2 text-xs hover:border-[#684A97] ${estilo}`}
       >
         {e.concluidoEm && <span className="sr-only">Concluído. </span>}
         <span className="font-semibold">
@@ -55,7 +51,13 @@ function CartaoEncontro({ e }: { e: Encontro }) {
         {e.escolaNome && <span className="block text-gray-600">{e.escolaNome}</span>}
         {e.espacoNome && <span className="block text-gray-600">{e.espacoNome}</span>}
         <span className="mt-1 block">
-          {equipe.length ? equipe.map((a) => a.bolsistaNome.split(" ")[0]).join(", ") : "Sem equipe"}
+          {equipe.length ? (
+            <span title={equipe.map((a) => a.bolsistaNome).join(", ")}>
+              {equipe.length} pessoas<span className="sr-only">: {equipe.map((a) => a.bolsistaNome).join(", ")}</span>
+            </span>
+          ) : (
+            <strong className="text-[#E8473A]">⚠ Sem equipe</strong>
+          )}
         </span>
       </Link>
     </div>
@@ -104,14 +106,23 @@ export default async function AlocacaoPage({
     <div className="space-y-6">
       <SeletorMes mes={mes} parametros={filtro ? { espaco: filtro.id } : undefined} />
 
-      <div className="flex justify-end">
-        {/* Link comum: o navegador baixa o .ics que a rota devolve, com o mesmo filtro da tela. */}
+      <div className="flex flex-wrap items-start justify-end gap-2">
         <a
           href={`/gestao/calendario/exportar?${new URLSearchParams(filtro ? { mes, espaco: filtro.id } : { mes })}`}
-          className="rounded-md border border-[#684A97] px-4 py-2 text-sm font-medium text-[#684A97] hover:bg-[#684A97]/10"
+          className={BOTAO_SECUNDARIO}
         >
           Exportar para o Google Agenda
         </a>
+        <AcaoComFormulario rotulo="Lançar encontro">
+          <FormEncontro
+            turmas={turmas}
+            escolas={escolas.map((e) => ({ id: e.id, nome: e.nome }))}
+            espacos={espacos.filter((s) => s.ativo).map((s) => ({ id: s.id, nome: s.nome }))}
+            pessoas={pessoas}
+            equipes={equipes}
+            dataPadrao={`${mes}-01`}
+          />
+        </AcaoComFormulario>
       </div>
 
       {espacosDoFiltro.length > 0 && (
@@ -133,6 +144,7 @@ export default async function AlocacaoPage({
         </nav>
       )}
 
+      <p className="text-xs text-gray-500">⚠ encontro sem equipe · passe o mouse no número para ver os nomes</p>
       <SelecaoLote turmas={turmasDoMes} pessoas={pessoas}>
         <GradeDoMes
           mes={mes}
@@ -141,15 +153,6 @@ export default async function AlocacaoPage({
           vazio="Nenhum encontro lançado neste mês."
         />
       </SelecaoLote>
-
-      <FormEncontro
-        turmas={turmas}
-        escolas={escolas.map((e) => ({ id: e.id, nome: e.nome }))}
-        espacos={espacos.filter((s) => s.ativo).map((s) => ({ id: s.id, nome: s.nome }))}
-        pessoas={pessoas}
-        equipes={equipes}
-        dataPadrao={`${mes}-01`}
-      />
     </div>
   );
 }

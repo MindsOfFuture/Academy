@@ -1,3 +1,4 @@
+import { BOTAO_PRIMARIO } from "@/components/ui/botoes";
 import Link from "next/link";
 import { getHero } from "@/lib/api/content";
 import { getIndicadores } from "@/lib/api/gestao/indicators";
@@ -33,27 +34,6 @@ export default async function GestaoPage() {
 
   return (
     <div className="space-y-8">
-      {/* Números do convênio no topo: é o resumo que a coordenação abre a tela para ver */}
-      {indicadores && (
-        <section aria-label="Indicadores do convênio" className="space-y-3">
-          <h2 className="text-xl font-semibold">Indicadores do convênio</h2>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            <Indicador titulo="Alunos participantes" valor={indicadores.alunos.total} />
-            <Indicador titulo="Reservas de ônibus" valor={indicadores.reservasOnibus.total} />
-            <Indicador
-              titulo="Termos"
-              valor={`${indicadores.termos.arquivados} arquivados · ${indicadores.termos.pendentes} pendentes`}
-            />
-            <Indicador
-              titulo="Presença"
-              valor={`${indicadores.presenca.presentes} presentes · ${indicadores.presenca.ausentes} ausentes`}
-            />
-            <Indicador titulo="Aulas realizadas" valor={indicadores.aulas.total} />
-            <Indicador titulo="Alocações de bolsistas" valor={indicadores.cargaBolsistas.totalAlocacoes} />
-          </div>
-        </section>
-      )}
-
       <section aria-labelledby="a-fazer" className="space-y-3">
         <h2 id="a-fazer" className="text-xl font-semibold">
           O que você tem a fazer
@@ -76,22 +56,29 @@ export default async function GestaoPage() {
               <Grupo
                 titulo="Sem bolsa vigente"
                 total={semBolsa.length}
-                link={{ href: "/gestao/equipe?acao=bolsa", rotulo: "Cadastrar bolsa" }}
                 className={semRegistro.length > 0 ? "lg:col-span-2" : "lg:col-span-5"}
               >
-                <p className="px-4 pt-3 text-sm text-muted-foreground">{semBolsa[0].detalhe}</p>
-                <ul className="flex flex-wrap gap-2 p-4">
-                  {semBolsa.map((p) => (
-                    <li key={p.titulo}>
-                      <Link
-                        href="/gestao/equipe?acao=bolsa"
-                        className="inline-flex min-h-11 items-center rounded-full bg-[#ECE9F3] px-3 text-sm text-[#3f2d5c] hover:bg-[#684A97]/20 md:min-h-8"
-                      >
-                        {p.titulo.replace(/ está sem bolsa vigente$/, "")}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                <div className="space-y-3 p-4">
+                  <p className="text-sm">
+                    <strong className="text-xl text-[#E8473A]">{semBolsa.length}</strong> pessoas da equipe estão sem
+                    bolsa cadastrada. Sem ela, a carga e os pagamentos não saem certos.
+                  </p>
+                  <Link href="/gestao/equipe?acao=bolsa" className={`${BOTAO_PRIMARIO} w-full`}>
+                    Cadastrar bolsas
+                  </Link>
+                  <details>
+                    <summary className="min-h-11 cursor-pointer text-sm text-[#684A97]">
+                      Ver os {semBolsa.length} nomes
+                    </summary>
+                    <ul className="flex flex-wrap gap-2">
+                      {semBolsa.map((p) => (
+                        <li key={p.titulo} className="rounded-full bg-[#684A97]/10 px-3 py-1 text-sm text-[#684A97]">
+                          {p.titulo.replace(/ está sem bolsa vigente$/, "")}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                </div>
               </Grupo>
             )}
             {outras.length > 0 && (
@@ -102,6 +89,30 @@ export default async function GestaoPage() {
           </div>
         )}
       </section>
+
+      {/* Números do convênio no topo: é o resumo que a coordenação abre a tela para ver */}
+      {indicadores && (
+        <section aria-label="Indicadores do convênio" className="space-y-3">
+          <h2 className="text-xl font-semibold">Indicadores do convênio</h2>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
+            <Indicador titulo="Alunos participantes" valor={indicadores.alunos.total} />
+            <Indicador titulo="Reservas de ônibus" valor={indicadores.reservasOnibus.total} />
+            <Indicador
+              titulo="Termos"
+              valor={`${indicadores.termos.arquivados} arquivados · ${indicadores.termos.pendentes} pendentes`}
+            />
+            <Indicador
+              titulo="Presença"
+              valor={`${indicadores.presenca.presentes} presentes · ${indicadores.presenca.ausentes} ausentes`}
+            />
+            <Indicador titulo="Aulas realizadas" valor={indicadores.aulas.total} />
+            <Indicador titulo="Alocações de bolsistas" valor={indicadores.cargaBolsistas.totalAlocacoes} />
+          </div>
+          <p className="text-xs text-gray-500">
+            — = ainda sem registros. Os números aparecem conforme as aulas são registradas.
+          </p>
+        </section>
+      )}
 
       <section aria-labelledby="proximas-aulas" className="space-y-3">
         <h2 id="proximas-aulas" className="text-xl font-semibold">
@@ -184,18 +195,39 @@ function Grupo({
 
 /** Uma linha por item; passa de cinco, o resto abre em "Mostrar mais". */
 function ListaCompacta({ itens, acao }: { itens: Pendencia[]; acao?: string }) {
-  const linha = (p: Pendencia, i: number) => (
-    <li key={`${p.href}-${i}`} className="border-t first:border-t-0">
-      <Link
-        href={p.href}
-        className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-sm hover:bg-[#684A97]/5"
-      >
-        <span className="font-medium">{p.titulo}</span>
-        <span className="flex-1 text-muted-foreground">{p.detalhe}</span>
-        {acao && <span className="font-semibold text-[#684A97]">{acao}</span>}
-      </Link>
-    </li>
-  );
+  const linha = (p: Pendencia, i: number) => {
+    const data = p.tipo === "aula_sem_registro" ? p.titulo.match(/(\d{2})\/(\d{2})/) : null;
+    const hoje = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    const ano = Number(hoje.slice(0, 4));
+    const dataEsteAno = data ? `${ano}-${data[2]}-${data[1]}` : null;
+    const dataAula = data && dataEsteAno ? `${dataEsteAno > hoje ? ano - 1 : ano}-${data[2]}-${data[1]}` : null;
+    const dias = dataAula
+      ? Math.floor((Date.parse(`${hoje}T00:00:00Z`) - Date.parse(`${dataAula}T00:00:00Z`)) / 86400000)
+      : null;
+    return (
+      <li key={`${p.href}-${i}`} className="border-t first:border-t-0">
+        <Link
+          href={p.href}
+          className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-0.5 px-4 py-2.5 text-sm hover:bg-[#684A97]/5"
+        >
+          <span className="font-medium">
+            {p.tipo === "aula_sem_registro" ? (p.titulo.match(/\d{2}\/\d{2}/)?.[0] ?? p.titulo) : p.titulo}
+          </span>
+          <span className="flex-1 text-muted-foreground">{p.detalhe}</span>
+          {dias !== null && (
+            <span
+              className={`rounded-full px-2 py-1 text-xs ${dias > 14 ? "bg-[#E8473A]/10 text-[#E8473A]" : "bg-[#684A97]/10 text-[#684A97]"}`}
+            >
+              há {dias} dias
+            </span>
+          )}
+          {acao && (
+            <span className="rounded-full border border-[#684A97] px-3 py-1 font-semibold text-[#684A97]">{acao}</span>
+          )}
+        </Link>
+      </li>
+    );
+  };
   return (
     <>
       <ul>{itens.slice(0, VISIVEIS).map(linha)}</ul>
@@ -212,10 +244,11 @@ function ListaCompacta({ itens, acao }: { itens: Pendencia[]; acao?: string }) {
 }
 
 function Indicador({ titulo, valor }: { titulo: string; valor: string | number }) {
+  const vazio = typeof valor === "number" ? valor === 0 : !valor || /^(?:0\D*)+$/.test(valor);
   return (
     <div className="rounded-lg border bg-white p-3 shadow-sm">
       <p className="text-sm text-muted-foreground">{titulo}</p>
-      <p className="mt-1 text-lg font-semibold">{valor}</p>
+      <p className={`mt-1 text-lg font-semibold ${vazio ? "text-gray-300" : ""}`}>{vazio ? "—" : valor}</p>
     </div>
   );
 }

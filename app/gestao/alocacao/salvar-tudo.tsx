@@ -12,6 +12,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { BOTAO_PRIMARIO } from "@/components/ui/botoes";
 import { Button } from "@/components/ui/button";
 import type { EstadoAcao } from "@/lib/api/gestao/types";
 
@@ -111,12 +112,13 @@ export function SalvarTudo({ children }: { children: ReactNode }) {
     <Contexto.Provider value={{ registrar, salvar, salvando }}>
       {children}
       <div className="sticky bottom-0 z-10 -mx-1 flex flex-col gap-2 rounded-lg border bg-white/95 p-3 shadow-md backdrop-blur sm:flex-row sm:items-center">
-        <Button type="button" onClick={() => void salvar()} disabled={salvando}>
+        <p className="flex-1 text-sm text-gray-600">Mudou situação, horário ou função? Salve tudo de uma vez.</p>
+        <Button type="button" className={BOTAO_PRIMARIO} onClick={() => void salvar()} disabled={salvando}>
           {salvando ? "Salvando…" : "Salvar alterações"}
         </Button>
         <div className="space-y-0.5 text-sm">
           {certos.length > 0 && (
-            <p role="status" className="text-green-700">
+            <p role="status" className="text-[#684A97]">
               {certos.map((a) => a.mensagem).join(" ")}
             </p>
           )}

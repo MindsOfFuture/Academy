@@ -23,6 +23,7 @@ export function GradeDoMes<T extends { id: string; data: string }>({
   const porDia = new Map<string, T[]>();
   for (const e of itens) porDia.set(e.data, [...(porDia.get(e.data) ?? []), e]);
 
+  const hoje = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date());
   const [ano, m] = mes.split("-").map(Number);
   const primeiroDia = new Date(Date.UTC(ano, m - 1, 1)).getUTCDay();
   const diasNoMes = new Date(Date.UTC(ano, m, 0)).getUTCDate();
@@ -42,7 +43,17 @@ export function GradeDoMes<T extends { id: string; data: string }>({
         ))}
         {celulas.map((dia, i) => (
           <div key={dia ?? `vazio-${i}`} className="min-h-24 space-y-1 bg-white p-1">
-            {dia && <span className="text-xs text-gray-500">{Number(dia.slice(8))}</span>}
+            {dia && (
+              <span
+                className={
+                  dia === hoje
+                    ? "inline-flex size-6 items-center justify-center rounded-full bg-[#684A97] text-xs text-white"
+                    : "text-xs text-gray-500"
+                }
+              >
+                {Number(dia.slice(8))}
+              </span>
+            )}
             {dia && (porDia.get(dia) ?? []).map((e) => <div key={e.id}>{cartao(e)}</div>)}
           </div>
         ))}

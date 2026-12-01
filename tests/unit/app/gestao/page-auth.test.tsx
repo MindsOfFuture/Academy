@@ -135,7 +135,7 @@ describe("rota /gestao", () => {
     flagLigada = true;
     papelMembro = "coordenacao";
     render(await GestaoPage());
-    expect(screen.getByText("Aula de 01/10 sem registro")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /01\/10.*Escola A/ })).toBeInTheDocument();
     expect(screen.getByText("05/10 · Escola A")).toBeInTheDocument();
     expect(screen.getByText("Alunos participantes")).toBeInTheDocument();
     expect(screen.getByText("12")).toBeInTheDocument();
@@ -147,7 +147,7 @@ describe("rota /gestao", () => {
     flagLigada = true;
     papelMembro = "bolsista";
     render(await GestaoPage());
-    expect(screen.getByText("Aula de 01/10 sem registro")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /01\/10.*Escola A/ })).toBeInTheDocument();
     expect(screen.queryByText("Alunos participantes")).not.toBeInTheDocument();
     expect(screen.queryByText("Números da página inicial")).not.toBeInTheDocument();
   });
