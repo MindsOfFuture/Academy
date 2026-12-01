@@ -18,6 +18,8 @@ export function abasDoPapel(papel: GestaoPapel): AbaGestao[] {
   abas.push({ href: "/gestao/relatorio", rotulo: "Relatório" });
   abas.push({ href: "/gestao/metas", rotulo: "Metas" });
   abas.push({ href: "/gestao/treinamentos", rotulo: "Treinamentos" });
+  // Vídeos das etapas do Empreenda+: qualquer membro da equipe inclui ou troca.
+  abas.push({ href: "/gestao/videos", rotulo: "Vídeos" });
   abas.push({ href: "/gestao/melhorias", rotulo: "Melhorias" });
   abas.push({ href: "/gestao/pesquisa", rotulo: "Pesquisa" });
   // Respostas dos alunos no Empreenda+ (a rota continua /gestao/testes).

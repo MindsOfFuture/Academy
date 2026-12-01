@@ -1,52 +1,12 @@
 /* Vídeos curtos de cada etapa, gravados pela turma do Laboratório de Gestão (canal do Minds no YouTube).
    Com uma etapa aberta, o botão "Vídeos" aparece no topo; tocar abre a lista da etapa e o vídeo toca por cima,
    no mesmo formato em pé do vídeo do Módulo 1. Fechar volta para a mesma pergunta.
-   Para incluir um vídeo novo: acrescente { id, titulo } no número da etapa (id = código do link do YouTube). */
+   A lista vem do site (/api/lg2/videos): a equipe inclui, troca e tira vídeos em Gestão > Vídeos,
+   sem publicar o site. Sem resposta, nenhuma etapa mostra o botão. */
 (function () {
   'use strict';
 
-  var VIDEOS = {
-    1: [
-      { id: '_eFYG8sux_M', titulo: 'A importância de definir perfil e segmento' }
-    ],
-    2: [
-      { id: '9Ujc7zPzEp4', titulo: 'O que é público-alvo' },
-      { id: 'NPIOWG5f_iY', titulo: 'Como abordar possíveis clientes' },
-      { id: 'nQgwOhCjgHQ', titulo: 'Uso de IA em pesquisas com clientes' },
-      { id: 'fD_iy5VzYwQ', titulo: 'Oportunidades' }
-    ],
-    3: [
-      { id: 'uiIuh_ewLVI', titulo: 'Criação de valor' },
-      { id: 'qjeFnVqA1yk', titulo: 'Tipos de concorrência' }
-    ],
-    4: [
-      { id: 'Sq3of3qIxYo', titulo: 'Desenvolvimento do produto' },
-      { id: 'yG6tHmds6wc', titulo: 'Teste de ideia' }
-    ],
-    5: [
-      { id: 'jEUJJA9qdKw', titulo: 'Conheça o módulo' },
-      { id: '4F8XKL5Hs0g', titulo: 'Produto, mercadoria ou serviço?' },
-      { id: '1f2yyNxwBsE', titulo: 'Custos, despesas ou investimentos?' },
-      { id: 'OBDfR9k9zVo', titulo: 'Como arredondar o preço de venda' }
-    ],
-    6: [
-      { id: 'Wq0_P9_n8xI', titulo: 'O que é investimento inicial?' },
-      { id: '8bS-fC-D7O8', titulo: 'O que é capital de giro' }
-    ],
-    7: [
-      { id: 'YRjioMi0C24', titulo: 'Do pedido à entrega: organize o caminho' }
-    ],
-    8: [
-      { id: 'DzE7W3HnEsQ', titulo: 'Formalização do seu negócio' }
-    ],
-    9: [
-      { id: 'bfZUu-lNYKA', titulo: 'Licenças e alvarás' }
-    ],
-    10: [
-      { id: 'gqizNqcFsrs', titulo: 'Mensagem de saudação no WhatsApp' },
-      { id: 'zWYd7nvzr0s', titulo: 'Como aparecer no Google de graça' }
-    ]
-  };
+  var VIDEOS = {};
 
   var ID_OK = /^[A-Za-z0-9_-]{11}$/;
   var botao = document.getElementById('abre-videos');
@@ -128,5 +88,17 @@
   voltar.addEventListener('click', mostrarLista);
   fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
 
-  window.LG2Videos = { etapa: etapa, lista: daEtapa };
+  function carregar() {
+    if (!window.fetch) return Promise.resolve();
+    return fetch('/api/lg2/videos', { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (corpo) {
+        if (corpo && corpo.videos && typeof corpo.videos === 'object') VIDEOS = corpo.videos;
+        if (etapaAtual) etapa(etapaAtual); // a etapa abriu antes da lista chegar
+      })
+      .catch(function () { /* sem vídeos: o botão continua escondido */ });
+  }
+  var pronto = carregar();
+
+  window.LG2Videos = { etapa: etapa, lista: daEtapa, pronto: pronto };
 })();
