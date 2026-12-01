@@ -10,13 +10,15 @@ on:
     branches: [main, development]
 
 jobs:
+  # Testes num job e lint + build em outro, ao mesmo tempo: o workflow só fica verde
+  # (e o Deploy (VPS) só publica) se os dois passarem. Sem --shard de propósito: o
+  # limite mínimo de cobertura do vitest.config vale por parte e reprovaria a toa.
   test:
     runs-on: ubuntu-latest
     env:
-      # Configuração fictícia: lint/build carregam next.config.ts, sem acesso à produção.
+      # Configuração fictícia: os testes não acessam a produção.
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-key
-      # O SDK é construído ao importar rotas durante o build; nunca usar chave real no CI.
       RESEND_API_KEY: re_ci_placeholder_not_a_real_key
       # Instalar peers do lockfile mesmo em runners com configuração npm legada.
       NPM_CONFIG_LEGACY_PEER_DEPS: 'false'
@@ -55,17 +57,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run linter
-        run: npm run lint
-
       - name: Run tests with coverage
         env:
           TELEMETRY_TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/academy_telemetry_test
         run: npm test -- --run --coverage
-
-      # next build também executa a verificação de tipos do aplicativo.
-      - name: Build application and check types
-        run: npm run build
 
       - name: Upload coverage reports
         uses: codecov/codecov-action@b9fd7d16f6d7d1b5d2bec1a2887e65ceed900238 # v4
@@ -73,3 +68,36 @@ jobs:
           files: ./coverage/coverage-final.json
           fail_ci_if_error: false
           verbose: true
+
+  lint-build:
+    runs-on: ubuntu-latest
+    env:
+      # Configuração fictícia: lint/build carregam next.config.ts, sem acesso à produção.
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-not-a-real-key
+      # O SDK é construído ao importar rotas durante o build; nunca usar chave real no CI.
+      RESEND_API_KEY: re_ci_placeholder_not_a_real_key
+      NPM_CONFIG_LEGACY_PEER_DEPS: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      # next build também executa a verificação de tipos do aplicativo.
+      - name: Build application and check types
+        run: npm run build

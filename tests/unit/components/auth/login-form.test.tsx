@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 
 // Mocks
 const pushMock = vi.fn();
+const assignMock = vi.fn();
 let searchParamsMock = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
@@ -42,6 +43,11 @@ describe("LoginForm", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     searchParamsMock = new URLSearchParams();
+    // jsdom não navega: troca só o assign para ver para onde o login mandou.
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { ...window.location, assign: assignMock },
+    });
   });
 
   const defaultProps = {
@@ -89,7 +95,7 @@ describe("LoginForm", () => {
         password: "password123",
       });
       expect(toast.success).toHaveBeenCalledWith("Login realizado com sucesso!");
-      expect(pushMock).toHaveBeenCalledWith("/protected");
+      expect(assignMock).toHaveBeenCalledWith("/protected");
     });
   });
 
@@ -106,8 +112,21 @@ describe("LoginForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /entrar/i }));
 
     await waitFor(() => {
-      expect(pushMock).toHaveBeenCalledWith("/protected");
+      expect(assignMock).toHaveBeenCalledWith("/protected");
     });
+  });
+
+  it("entra com navegação completa, sem o router (pré-carga deslogada de /protected levava de volta ao /auth)", async () => {
+    searchParamsMock = new URLSearchParams("next=/trilhas");
+    signInWithPasswordMock.mockResolvedValueOnce({ data: { user: { id: "123" } }, error: null });
+
+    render(<LoginForm {...defaultProps} />);
+    await userEvent.type(screen.getByPlaceholderText(/Email/i), "test@example.com");
+    await userEvent.type(screen.getByPlaceholderText(/Senha/i), "password123");
+    fireEvent.click(screen.getByRole("button", { name: /entrar/i }));
+
+    await waitFor(() => expect(assignMock).toHaveBeenCalledWith("/trilhas"));
+    expect(pushMock).not.toHaveBeenCalled();
   });
 
   it("displays error when login fails", async () => {
@@ -130,6 +149,7 @@ describe("LoginForm", () => {
       expect(screen.getByText("E-mail ou senha incorretos.")).toBeInTheDocument();
       expect(toast.error).toHaveBeenCalledWith("E-mail ou senha incorretos.");
     });
+    expect(assignMock).not.toHaveBeenCalled();
   });
 
   it("toggles password visibility", async () => {

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { mensagemDeAuth } from "@/lib/auth-errors";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Mail, Lock, Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
@@ -21,7 +21,6 @@ export function LoginForm({ className, onToggleView, ...props }: LoginFormProps)
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const nextPath = normalizeNextPath(searchParams.get("next")) ?? "/protected";
@@ -40,7 +39,10 @@ export function LoginForm({ className, onToggleView, ...props }: LoginFormProps)
       const { error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) throw error;
       toast.success("Login realizado com sucesso!");
-      router.push(nextPath);
+      // Navegação completa, não router.push: o menu do topo pré-carrega /protected e /trilhas
+      // ainda deslogado, e o push reaproveitava esse redirecionamento para /auth (a pessoa
+      // via "Login realizado" e continuava na tela de login).
+      window.location.assign(nextPath);
     } catch (error: unknown) {
       const errorMessage = mensagemDeAuth(error, "Ocorreu um erro.");
       setError(errorMessage);
