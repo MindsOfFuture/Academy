@@ -2,6 +2,7 @@ import { agregarTreinamentos } from "@/lib/api/gestao/resumo-treinamentos";
 import { AcaoComFormulario } from "@/components/ui/acao-formulario";
 import { CABECALHO_SECAO } from "@/components/ui/botoes";
 import { listarTreinamentos, resumoTreinamentos } from "@/lib/api/gestao/treinamentos";
+import { minhasPermissoes, pode } from "@/lib/api/gestao/permissoes";
 import { exigirMembro } from "../guard";
 import { FormTreinamento } from "./form";
 import { PlayerTreinamento } from "./player";
@@ -12,6 +13,7 @@ const quando = (valor: string | null) => (valor ? dataHora.format(new Date(valor
 export default async function TreinamentosPage() {
   const papel = await exigirMembro("/gestao/treinamentos");
   const coordenacao = papel === "coordenacao";
+  const publica = pode(papel, await minhasPermissoes(), "videos");
   const [videos, linhas] = await Promise.all([
     listarTreinamentos(),
     coordenacao ? resumoTreinamentos() : Promise.resolve([]),
@@ -125,7 +127,7 @@ export default async function TreinamentosPage() {
       )}
       <div className={CABECALHO_SECAO}>
         <h2 className="text-xl font-semibold">Vídeos</h2>
-        {coordenacao && <AcaoComFormulario rotulo="Publicar vídeo"><FormTreinamento proximo={proximo} /></AcaoComFormulario>}
+        {publica && <AcaoComFormulario rotulo="Publicar vídeo"><FormTreinamento proximo={proximo} /></AcaoComFormulario>}
       </div>
       {videos.length === 0 ? (
         <p className="rounded-xl border bg-white p-6 text-center text-muted-foreground">Nenhum vídeo publicado ainda.</p>

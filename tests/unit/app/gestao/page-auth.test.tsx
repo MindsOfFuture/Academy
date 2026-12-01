@@ -251,8 +251,12 @@ describe("rota /gestao", () => {
 
   it("dá a aba Equipe só à coordenação; Metas, Pesquisa e Melhorias aos dois", () => {
     expect(abasDoPapel("coordenacao").map((a) => a.rotulo)).toEqual([
-      "Hoje", "Alocação", "Equipe", "Relatório", "Metas", "Treinamentos", "Vídeos", "Melhorias", "Pesquisa", "Empreenda+",
+      "Hoje", "Alocação", "Equipe", "Relatório", "Metas", "Treinamentos", "Vídeos", "Logos", "Melhorias", "Pesquisa", "Empreenda+",
     ]);
-    expect(abasDoPapel("bolsista").map((a) => a.rotulo)).toEqual(["Hoje", "Calendário", "Relatório", "Metas", "Treinamentos", "Vídeos", "Melhorias", "Pesquisa"]);
+    expect(abasDoPapel("bolsista").map((a) => a.rotulo)).toEqual(["Hoje", "Calendário", "Relatório", "Metas", "Treinamentos", "Melhorias", "Pesquisa"]);
+    // Bolsista com a permissão de vídeos ganha só a aba Vídeos, sem as abas da coordenação.
+    expect(abasDoPapel("bolsista", ["videos"]).map((a) => a.rotulo)).toEqual(["Hoje", "Calendário", "Relatório", "Metas", "Treinamentos", "Vídeos", "Melhorias", "Pesquisa"]);
+    expect(abasDoPapel("bolsista", ["marca"]).map((a) => a.rotulo)).toContain("Logos");
+    expect(abasDoPapel("bolsista", ["marca"]).map((a) => a.rotulo)).not.toContain("Vídeos");
   });
 });

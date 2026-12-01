@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ensureGestaoMember } from "@/lib/api/gestao/auth";
+import { minhasPermissoes, pode } from "@/lib/api/gestao/permissoes";
 import { registrarTreinamento, salvarTreinamento } from "@/lib/api/gestao/treinamentos";
 import type { EstadoAcao } from "@/lib/api/gestao/types";
 import { falha, mensagemDeErro, sucesso } from "@/lib/api/gestao/validacao";
@@ -11,7 +12,7 @@ import { youtubeId } from "@/lib/youtube";
 
 export async function salvarTreinamentoAction(_anterior: EstadoAcao | null, form: FormData): Promise<EstadoAcao> {
   try {
-    if ((await ensureGestaoMember()) !== "coordenacao") return falha("Apenas a coordenação publica treinamentos.");
+    if (!pode(await ensureGestaoMember(), await minhasPermissoes(), "videos")) return falha("Apenas a coordenação ou quem tem a permissão de vídeos publica treinamentos.");
   } catch (error) {
     return falha(error instanceof Error ? error.message : "Acesso negado.");
   }

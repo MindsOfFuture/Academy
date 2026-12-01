@@ -9,8 +9,10 @@ import {
   concederPapelAction,
   definirPapelAction,
   desligamentoAction,
+  definirPermissaoAction,
   removerMembroAction,
 } from "./actions";
+import { LISTA_PERMISSOES, PERMISSOES, type Permissao } from "@/lib/api/gestao/permissoes-catalogo";
 import { confirmarEnvio } from "@/components/ui/confirmar";
 import { BOTAO_PERIGO, BOTAO_PRIMARIO, BOTAO_SECUNDARIO } from "@/components/ui/botoes";
 import { cn } from "@/lib/utils";
@@ -317,18 +319,45 @@ function BotoesPapel({ userProfileId, nome, papeis }: { userProfileId: string; n
   );
 }
 
+/**
+ * Permissões extras, separadas do papel: quem é bolsista continua bolsista e
+ * ganha só aquilo (ex.: trocar os vídeos do site). Coordenação já tem todas.
+ */
+function BotoesPermissao({ userProfileId, nome, permissoes }: { userProfileId: string; nome: string; permissoes: readonly Permissao[] }) {
+  return (
+    <>
+      <p className="px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Permissões extras</p>
+      {LISTA_PERMISSOES.map((p) => {
+        const tem = permissoes.includes(p);
+        return (
+          <BotaoAcao
+            key={p}
+            acao={definirPermissaoAction}
+            campos={{ userProfileId, permissao: p, acao: tem ? "tirar" : "dar" }}
+            rotulo={`${tem ? "Tirar" : "Dar"}: ${PERMISSOES[p].rotulo}`}
+            confirmar={tem ? undefined : `Dar a ${nome} a permissão "${PERMISSOES[p].rotulo}"? ${PERMISSOES[p].descricao}.`}
+            variante="menu"
+          />
+        );
+      })}
+    </>
+  );
+}
+
 export function AcoesMembro({
   userProfileId,
   nome,
   papeis,
   desligado,
   temAlocacao,
+  permissoes = [],
 }: {
   userProfileId: string;
   nome: string;
   papeis: PapeisMembro;
   desligado: boolean;
   temAlocacao: boolean;
+  permissoes?: readonly Permissao[];
 }) {
   return (
     <details className="group relative self-start md:self-center">
@@ -337,6 +366,9 @@ export function AcoesMembro({
       </summary>
       <div className="absolute right-0 z-20 mt-2 flex w-60 flex-col items-stretch gap-1 rounded-lg border bg-white p-1 shadow-lg">
         {!desligado && <BotoesPapel userProfileId={userProfileId} nome={nome} papeis={papeis} />}
+        {!desligado && !papeis.coordenacao && (
+          <BotoesPermissao userProfileId={userProfileId} nome={nome} permissoes={permissoes} />
+        )}
         <BotaoAcao
           acao={desligamentoAction}
           campos={{ userProfileId, acao: desligado ? "reativar" : "desligar" }}

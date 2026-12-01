@@ -1,4 +1,5 @@
 import Navbar from "@/components/navbar/navbar";
+import { minhasPermissoes } from "@/lib/api/gestao/permissoes";
 import { abasDoPapel } from "./abas";
 import { exigirMembro } from "./guard";
 import { NavGestao } from "./nav";
@@ -10,6 +11,7 @@ export const dynamic = "force-dynamic";
 
 export default async function GestaoLayout({ children }: { children: React.ReactNode }) {
   const papel = await exigirMembro("/gestao");
+  const permissoes = await minhasPermissoes();
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -22,7 +24,7 @@ export default async function GestaoLayout({ children }: { children: React.React
               {papel === "coordenacao" ? "Área da coordenação" : "Área do bolsista"}
             </p>
           </header>
-          <NavGestao abas={abasDoPapel(papel)} />
+          <NavGestao abas={abasDoPapel(papel, permissoes)} />
           {children}
         </div>
       </div>

@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 let papel: "coordenacao" | "bolsista" = "coordenacao";
 vi.mock("@/app/gestao/guard", () => ({ exigirMembro: vi.fn(async () => papel) }));
+vi.mock("@/lib/api/gestao/permissoes", () => ({
+  minhasPermissoes: async () => [],
+  pode: (p: string) => p === "coordenacao",
+}));
 vi.mock("@/app/gestao/treinamentos/actions", () => ({ salvarTreinamentoAction: vi.fn(), registrarTreinamentoAction: vi.fn() }));
 const resumo = vi.fn(async () => [
   { numero: 1, titulo: "Pontualidade", nome: "Ana Silva", email: "a@x", abertoEm: "2026-11-11T15:00:00Z", ultimoAcessoEm: "2026-11-11T15:00:00Z", acessos: 2, concluidoEm: "2026-11-11T15:10:00Z" },

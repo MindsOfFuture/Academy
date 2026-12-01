@@ -282,6 +282,8 @@ export interface MembroEquipe extends PapeisMembro {
     membroDesde: string;
     bolsaVigente: BolsaVigente | null;
     temAlocacao: boolean;
+    /** Permissões extras além do papel (lib/api/gestao/permissoes-catalogo.ts). */
+    permissoes?: import("./permissoes-catalogo").Permissao[];
 }
 
 /** Linha devolvida por `gestao.buscar_usuarios()` (spec 015). */

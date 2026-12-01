@@ -29,8 +29,8 @@ export async function registrarTreinamento(videoId: string, concluiu: boolean): 
   if (error) throw new Error(error.message);
 }
 
-export async function salvarTreinamento(numero: number, titulo: string, youtubeId: string): Promise<void> {
+export async function salvarTreinamento(numero: number, titulo: string, youtubeId: string, esperado?: string | null): Promise<void> {
   const supabase = await createClient();
-  const { error } = await supabase.rpc("treinamento_salvar_video", { p_numero: numero, p_titulo: titulo, p_youtube_id: youtubeId });
+  const { error } = await supabase.rpc("treinamento_salvar_video", { p_numero: numero, p_titulo: titulo, p_youtube_id: youtubeId, ...(esperado ? { p_esperado: esperado } : {}) });
   if (error) throw new Error(error.message);
 }

@@ -10,6 +10,7 @@ import {
   definirPapel,
   removerMembro,
 } from "@/lib/api/gestao/equipe";
+import { definirPermissao, ehPermissao, PERMISSOES } from "@/lib/api/gestao/permissoes";
 import type { EstadoAcao, GestaoPapel, PapeisMembro, UsuarioEncontrado } from "@/lib/api/gestao/types";
 import { falha, mensagemDeErro, sucesso, validarBolsa } from "@/lib/api/gestao/validacao";
 
@@ -148,6 +149,23 @@ export async function removerMembroAction(_anterior: EstadoAcao | null, form: Fo
     await removerMembro(id);
     revalidatePath(CAMINHO);
     return sucesso("Pessoa removida da equipe.");
+  } catch (error) {
+    return falha(mensagemDeErro(error));
+  }
+}
+
+/** Permissão extra (ex.: vídeos do site) para uma pessoa, além do papel. Só a coordenação. */
+export async function definirPermissaoAction(_anterior: EstadoAcao | null, form: FormData): Promise<EstadoAcao> {
+  const negado = await exigirCoordenacao();
+  if (negado) return negado;
+  const id = idDoForm(form);
+  const permissao = form.get("permissao");
+  const acao = form.get("acao");
+  if (!id || !ehPermissao(permissao) || (acao !== "dar" && acao !== "tirar")) return falha("Escolha a permissão.");
+  try {
+    await definirPermissao(id, permissao, acao === "dar");
+    revalidatePath(CAMINHO);
+    return sucesso(`${PERMISSOES[permissao].rotulo}: permissão ${acao === "dar" ? "dada" : "tirada"}.`);
   } catch (error) {
     return falha(mensagemDeErro(error));
   }

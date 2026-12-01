@@ -28,6 +28,7 @@ vi.mock("@/app/gestao/equipe/actions", () => {
     definirPapelAction: acao,
     desligamentoAction: acao,
     removerMembroAction: acao,
+    definirPermissaoAction: acao,
   };
 });
 
@@ -57,6 +58,8 @@ const EQUIPE = [
   membro("bia", "Bia Só Bolsista", false, true),
 ];
 vi.mock("@/lib/api/gestao/equipe", () => ({ listarEquipe: async () => EQUIPE }));
+// Edu (marketing) recebeu a permissão de vídeos; Bia não.
+vi.mock("@/lib/api/gestao/permissoes", () => ({ permissoesDaEquipe: async () => new Map([["edu", ["videos"]]]) }));
 
 const { encontrosDoMes, atividadesDoMes } = vi.hoisted(() => ({
   encontrosDoMes: vi.fn(async (_mes: string, _pessoa?: string) => [
@@ -112,7 +115,17 @@ describe("tela de equipe com papéis acumulados", () => {
     expect(botoes(dani)).toEqual(["Dar papel de bolsista", "Desligar"]);
 
     const bia = linhaDe("Bia Só Bolsista");
-    expect(botoes(bia)).toEqual(["Dar papel de coordenação", "Desligar"]);
+    expect(botoes(bia)).toEqual(["Dar papel de coordenação", "Dar: Vídeos do site", "Dar: Logos do site", "Desligar"]);
+  });
+
+  it("permissão extra aparece como selo e pode ser tirada, sem mudar o papel", async () => {
+    render(await EquipePage(SEM_PARAMS));
+    const edu = linhaDe("Edu Com Bolsa");
+    expect(within(edu).getByText("Vídeos do site")).toBeInTheDocument();
+    expect(within(edu).getByText("Bolsista")).toBeInTheDocument();
+    expect(botoes(edu)).toContain("Tirar: Vídeos do site");
+    // Coordenação já pode tudo: não aparece a opção.
+    expect(botoes(linhaDe("Dani Só Coordenação")).some((b) => b.includes("Vídeos"))).toBe(false);
   });
 
   it("põe na lista de bolsa quem é bolsista, inclusive da coordenação", async () => {

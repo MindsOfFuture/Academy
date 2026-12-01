@@ -1,4 +1,5 @@
 import { listarEquipe } from "@/lib/api/gestao/equipe";
+import { permissoesDaEquipe } from "@/lib/api/gestao/permissoes";
 import { atividadesDoMes, encontrosDoMes, extrasDoRegistro } from "@/lib/api/gestao/relatorio";
 import { exigirMembro } from "../guard";
 import { mesDaUrl } from "../alocacao/rotulos";
@@ -17,7 +18,8 @@ export default async function EquipePage({
 }) {
   await exigirMembro("/gestao/equipe", "coordenacao");
   const params = await searchParams;
-  const equipe = await listarEquipe();
+  const [semPermissoes, permissoes] = await Promise.all([listarEquipe(), permissoesDaEquipe()]);
+  const equipe = semPermissoes.map((m) => ({ ...m, permissoes: permissoes.get(m.userProfileId) ?? [] }));
   // Só abre o registro de quem é bolsista nesta equipe (a lista já separa o E2E).
   const doRegistro = equipe.find((m) => m.bolsista && m.userProfileId === params.registro);
   const mes = mesDaUrl(params.mes);

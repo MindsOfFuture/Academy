@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { MembroEquipe, ModalidadeBolsa } from "@/lib/api/gestao/types";
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, classeFiltro } from "@/components/ui/botoes";
 import { AcoesMembro } from "./forms";
+import { PERMISSOES } from "@/lib/api/gestao/permissoes-catalogo";
 
 const MODALIDADE: Record<ModalidadeBolsa, string> = {
   graduacao: "Graduação",
@@ -132,6 +133,7 @@ export function ListaMembros({ membros, busca = false }: { membros: MembroEquipe
                   {m.nome}{" "}
                   {m.coordenacao && <Selo>Coordenação</Selo>}
                   {m.bolsista && <Selo>Bolsista</Selo>}
+                  {!m.coordenacao && m.permissoes?.map((p) => <Selo key={p}>{PERMISSOES[p].rotulo}</Selo>)}
                   {m.bolsista && (
                     <span
                       className={`ml-1 rounded-full px-2 py-0.5 text-xs ${m.bolsaVigente ? "bg-[#684A97]/10 text-[#684A97]" : "bg-[#E8473A]/10 text-[#E8473A]"}`}
@@ -166,6 +168,7 @@ export function ListaMembros({ membros, busca = false }: { membros: MembroEquipe
                 papeis={{ coordenacao: m.coordenacao, bolsista: m.bolsista }}
                 desligado={Boolean(m.desligadoEm)}
                 temAlocacao={m.temAlocacao}
+                permissoes={m.permissoes}
               />
             </li>
           ))}
