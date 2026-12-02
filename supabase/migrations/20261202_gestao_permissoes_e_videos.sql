@@ -115,6 +115,29 @@ create index lg2_video_modulo_idx on public.lg2_video (modulo, posicao);
 alter table public.lg2_video enable row level security;
 revoke all on table public.lg2_video from public, anon, authenticated;
 
+-- Os vídeos que estavam fixos na trilha passam para a tabela, para nenhum sumir na troca.
+insert into public.lg2_video (modulo, posicao, titulo, youtube_id) values
+  (1, 1, 'A importância de definir perfil e segmento', '_eFYG8sux_M'),
+  (2, 1, 'O que é público-alvo', '9Ujc7zPzEp4'),
+  (2, 2, 'Como abordar possíveis clientes', 'NPIOWG5f_iY'),
+  (2, 3, 'Uso de IA em pesquisas com clientes', 'nQgwOhCjgHQ'),
+  (2, 4, 'Oportunidades', 'fD_iy5VzYwQ'),
+  (3, 1, 'Criação de valor', 'uiIuh_ewLVI'),
+  (3, 2, 'Tipos de concorrência', 'qjeFnVqA1yk'),
+  (4, 1, 'Desenvolvimento do produto', 'Sq3of3qIxYo'),
+  (4, 2, 'Teste de ideia', 'yG6tHmds6wc'),
+  (5, 1, 'Conheça o módulo', 'jEUJJA9qdKw'),
+  (5, 2, 'Produto, mercadoria ou serviço?', '4F8XKL5Hs0g'),
+  (5, 3, 'Custos, despesas ou investimentos?', '1f2yyNxwBsE'),
+  (5, 4, 'Como arredondar o preço de venda', 'OBDfR9k9zVo'),
+  (6, 1, 'O que é investimento inicial?', 'Wq0_P9_n8xI'),
+  (6, 2, 'O que é capital de giro', '8bS-fC-D7O8'),
+  (7, 1, 'Do pedido à entrega: organize o caminho', 'YRjioMi0C24'),
+  (8, 1, 'Formalização do seu negócio', 'DzE7W3HnEsQ'),
+  (9, 1, 'Licenças e alvarás', 'bfZUu-lNYKA'),
+  (10, 1, 'Mensagem de saudação no WhatsApp', 'gqizNqcFsrs'),
+  (10, 2, 'Como aparecer no Google de graça', 'zWYd7nvzr0s');
+
 -- O que a trilha mostra: qualquer pessoa logada.
 create or replace function public.lg2_videos()
 returns table (modulo integer, titulo text, youtube_id text)

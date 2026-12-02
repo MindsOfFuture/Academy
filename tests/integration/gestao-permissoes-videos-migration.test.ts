@@ -52,6 +52,14 @@ describe("permissões da gestão e vídeos do site", () => {
   });
   afterAll(() => db.close());
 
+  it("os 20 vídeos que eram fixos na trilha continuam lá depois da migração", async () => {
+    const lista = await como<{ modulo: number; youtube_id: string }>(ALUNO, "select modulo, youtube_id from public.lg2_videos()");
+    expect(lista).toHaveLength(20);
+    expect(new Set(lista.map((v) => v.modulo))).toEqual(new Set([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+    expect(lista.filter((v) => v.modulo === 6).map((v) => v.youtube_id)).toEqual(["Wq0_P9_n8xI", "8bS-fC-D7O8"]);
+    await db.exec("delete from public.lg2_video"); // os testes abaixo partem da tabela vazia
+  });
+
   it("só a coordenação dá permissão; bolsista sem permissão não mexe em vídeo", async () => {
     await expect(como(OUTRO, `select public.gestao_definir_permissao('${LAURA}', 'videos', true)`)).rejects.toThrow(/coordenação/);
     await expect(como(LAURA, "select public.lg2_video_salvar(null, 6, 'Capital de giro', 'aaaaaaaaaaa')")).rejects.toThrow(/permissão de vídeos/);
