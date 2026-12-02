@@ -8,6 +8,8 @@ body{font-family:var(--m-font);background:var(--m-lavender);color:#2b2340;displa
 .topo{background:var(--m-purple);color:#fff;padding:10px 12px 8px;flex:0 0 auto}
 .topo-linha{display:flex;align-items:center;gap:10px;max-width:960px;margin:0 auto}
 .logo{width:34px;height:34px}
+.logo-volta{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-5px;padding:0;background:none;border:0;border-radius:999px;cursor:pointer}
+.logo-volta:focus-visible{outline:3px solid var(--m-yellow-soft);outline-offset:2px}
 .titulos{flex:1;min-width:0}
 .kicker{font-size:12px;opacity:.85;letter-spacing:.02em}
 /* nome da etapa em até 2 linhas: cortado com "…" a pessoa não sabia onde estava */

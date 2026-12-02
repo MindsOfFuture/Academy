@@ -319,15 +319,20 @@
     if (estado.capa) return false;
     return !estado.feitos.length && !prontos.some(function (m) { return comecou(m.n); });
   }
+  // A capa também volta pela bolinha do Minds no topo da trilha: quem já começou revê a abertura
+  // (e o vídeo de boas-vindas) e o botão leva de volta à trilha, sem perder nada.
+  var capaComecar = document.getElementById('capa-comecar');
   function mostrarCapa() {
     esconderTudo();
     vista = 'capa';
+    capaComecar.textContent = estado.capa ? 'Voltar para a minha trilha' : 'Começar a jornada';
     aviso.textContent = '';
     document.body.classList.add('na-capa');
     telaCapa.hidden = false;
     document.querySelector('.palco').scrollTop = 0;
   }
-  document.getElementById('capa-comecar').addEventListener('click', function () {
+  logoTopo.addEventListener('click', mostrarCapa);
+  capaComecar.addEventListener('click', function () {
     estado.capa = true; gravar();
     mostrarTrilha();
   });
