@@ -7,7 +7,7 @@ import { historicoVideos, listarAulasVideo, listarVideosEtapas, type AulaVideo }
 import { youtubeId } from "@/lib/youtube";
 import { statusDosVideos, type StatusVideo } from "@/lib/youtube-status";
 import { exigirMembro } from "../guard";
-import { ETAPAS } from "./etapas";
+import { ABERTURA, ETAPAS, lugarEmpreenda } from "./etapas";
 import { BotaoVideo, FormVideo, Miniatura } from "./forms";
 
 const dataHora = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Sao_Paulo" });
@@ -66,14 +66,14 @@ export default async function VideosPage() {
           <h2 id="t-empreenda" className="text-xl font-semibold">Empreenda+</h2>
           <AcaoComFormulario rotulo="Incluir vídeo"><FormVideo tipo="empreenda" onde="Empreenda+" escolherEtapa /></AcaoComFormulario>
         </div>
-        <p className="text-sm text-muted-foreground">Botão &quot;Vídeos&quot; de cada etapa da trilha. Etapa sem vídeo não mostra o botão.</p>
-        {ETAPAS.map((etapa) => {
+        <p className="text-sm text-muted-foreground">A abertura é o botão &quot;Ver como funciona&quot; da capa e do topo da trilha. Cada etapa tem o botão &quot;Vídeos&quot;. Lugar sem vídeo não mostra o botão.</p>
+        {[ABERTURA, ...ETAPAS].map((etapa) => {
           const daEtapa = etapas.filter((v) => v.modulo === etapa.n);
-          const onde = `Empreenda+ › Etapa ${etapa.n}`;
+          const onde = lugarEmpreenda(etapa.n);
           return (
             <section key={etapa.n} aria-labelledby={`etapa-${etapa.n}`} className={CARTAO}>
               <h3 id={`etapa-${etapa.n}`} className={TITULO_CARTAO}>
-                <span className="text-[#684A97]">Etapa {etapa.n}</span> · {etapa.nome}
+                <span className="text-[#684A97]">{etapa.n === 0 ? "Abertura" : `Etapa ${etapa.n}`}</span> · {etapa.nome}
                 <span className="font-normal text-muted-foreground"> · {daEtapa.length === 1 ? "1 vídeo" : `${daEtapa.length} vídeos`}</span>
               </h3>
               {daEtapa.length === 0 ? (

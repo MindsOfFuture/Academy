@@ -160,4 +160,31 @@ describe("permissões da gestão e vídeos do site", () => {
     await expect(como(COORD, "select * from public.video_alteracao")).rejects.toThrow(/permission denied/);
     await expect(como(COORD, "select * from gestao.permissao_membro")).rejects.toThrow(/permission denied/);
   });
+
+  it("abertura do app (lugar 0): a migração traz o vídeo da equipe, a trilha vê, troca e desfaz com o nome certo", async () => {
+    await expect(como(LAURA, "select public.lg2_video_salvar(null, 0, 'Abertura', 'Lyl1Rq1OZsY')")).rejects.toThrow(/check/);
+    await db.exec(sqlDaMigracao("20261204_lg2_video_abertura"));
+    await db.exec(sqlDaMigracao("20261204_lg2_video_abertura")); // rodar de novo não duplica
+    expect(await como(ALUNO, "select modulo, titulo, youtube_id from public.lg2_videos() where modulo = 0")).toEqual([
+      { modulo: 0, titulo: "Abertura", youtube_id: "Lyl1Rq1OZsY" },
+    ]);
+    const [semeado] = await como<{ local: string; acao: string; autor: string }>(LAURA,
+      "select local, acao, autor from public.video_historico() where local = 'Empreenda+ › Abertura'");
+    expect(semeado).toEqual({ local: "Empreenda+ › Abertura", acao: "incluiu", autor: "Equipe" });
+    await expect(como(LAURA, "select public.lg2_video_salvar(null, 0, 'De novo', 'Lyl1Rq1OZsY')")).rejects.toThrow(/já está em Empreenda\+ › Abertura/);
+    await expect(como(LAURA, "select public.lg2_video_salvar(null, 11, 'Fora', 'iiiiiiiiiii')")).rejects.toThrow(/check/);
+    await expect(como(LAURA, "select public.lg2_video_salvar(null, -1, 'Fora', 'iiiiiiiiiii')")).rejects.toThrow(/check/);
+    await expect(como(OUTRO, "select public.lg2_video_salvar(null, 0, 'Sem permissão', 'iiiiiiiiiii')")).rejects.toThrow(/permissão de vídeos/);
+    const [{ id }] = await como<{ id: string }>(LAURA, "select id from public.lg2_videos_gestao() where modulo = 0");
+    await como(LAURA, `select public.lg2_video_salvar('${id}', 0, 'Como funciona', 'jjjjjjjjjjj', 'Lyl1Rq1OZsY')`);
+    await como(LAURA, `select public.lg2_video_remover('${id}')`);
+    const hist = await como<{ id: string; acao: string; local: string }>(LAURA,
+      "select id, acao, local from public.video_historico() where local = 'Empreenda+ › Abertura' order by em desc");
+    expect(hist.map((h) => h.acao)).toEqual(["removeu", "trocou", "incluiu"]);
+    await como(LAURA, `select public.video_desfazer('${hist[0].id}')`);
+    expect(await como(ALUNO, "select modulo, youtube_id from public.lg2_videos() where modulo = 0")).toEqual([{ modulo: 0, youtube_id: "jjjjjjjjjjj" }]);
+    // As etapas continuam com o nome de sempre no histórico.
+    await como(LAURA, "select public.lg2_video_salvar(null, 3, 'Concorrência', 'kkkkkkkkkkk')");
+    expect(await como(LAURA, "select local from public.video_historico() where link_depois = 'kkkkkkkkkkk'")).toEqual([{ local: "Empreenda+ › Etapa 3" }]);
+  });
 });

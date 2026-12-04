@@ -298,6 +298,14 @@ body.na-capa .topo{display:none}
 .abre-videos{flex:0 0 auto;font:inherit;font-weight:700;font-size:14px;background:#fff;color:var(--m-purple);border:0;border-radius:999px;padding:7px 14px 7px 12px;cursor:pointer;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center;gap:6px}
 .abre-videos::before{content:"";width:0;height:0;border-style:solid;border-width:6px 0 6px 10px;border-color:transparent transparent transparent var(--m-coral)}
 .abre-videos[hidden]{display:none}
+/* Vídeo de abertura ("Ver como funciona"): na capa, abaixo de "Começar a jornada", sem pesar mais que ele; na trilha, uma pílula no cabeçalho roxo. */
+.btn-capa-video{margin-top:12px;width:100%;max-width:360px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;padding:11px 20px;min-height:48px}
+.btn-capa-video[hidden],.trilha-video[hidden]{display:none}
+.play-coral{flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--m-coral);position:relative}
+.play-coral::after{content:"";position:absolute;left:8px;top:6px;border-left:8px solid #fff;border-top:5px solid transparent;border-bottom:5px solid transparent}
+.trilha-video{margin-top:12px}
+.btn-capa-video:focus-visible{outline:3px solid var(--m-coral);outline-offset:2px}
+.trilha-video:focus-visible{outline:3px solid var(--m-yellow-soft);outline-offset:2px}
 .abre-videos:focus-visible,.video-item:focus-visible,.videos-voltar:focus-visible{outline:3px solid var(--m-yellow-soft);outline-offset:2px}
 body.com-video{overflow:hidden}
 .videos-fundo{position:fixed;inset:0;z-index:60;background:rgba(43,35,64,.82);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -315,7 +323,7 @@ body.com-video{overflow:hidden}
 .videos-tocador{padding:10px;background:#000;display:flex;justify-content:center}
 .videos-tocador[hidden]{display:none}
 .videos-tocador .video-midia{width:100%;aspect-ratio:9/16;max-height:calc(100vh - 140px);border:0;border-radius:12px;background:#000}
-@media print{.abre-videos,.videos-fundo{display:none!important}}
+@media print{.abre-videos,.btn-capa-video,.videos-fundo{display:none!important}}
 
 /* Logo do Empreenda+ enviada pela gestão (js/marca.js) */
 .capa-logo-programa{display:block;max-width:min(320px,80%);max-height:96px;object-fit:contain;object-position:left}

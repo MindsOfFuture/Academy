@@ -2,7 +2,8 @@
    Com uma etapa aberta, o botão "Vídeos" aparece no topo; tocar abre a lista da etapa e o vídeo toca por cima,
    no mesmo formato em pé do vídeo do Módulo 1. Fechar volta para a mesma pergunta.
    A lista vem do site (/api/lg2/videos): a equipe inclui, troca e tira vídeos em Gestão > Vídeos,
-   sem publicar o site. Sem resposta, nenhuma etapa mostra o botão. */
+   sem publicar o site. Sem resposta, nenhuma etapa mostra o botão.
+   O vídeo de abertura (etapa 0 na lista) aparece como "Ver como funciona" na capa e no topo da trilha. */
 (function () {
   'use strict';
 
@@ -16,7 +17,11 @@
   var lista = document.getElementById('videos-lista');
   var tocador = document.getElementById('videos-tocador');
   var voltar = document.getElementById('videos-voltar');
+  var capaVideo = document.getElementById('capa-video');
+  var trilhaVideo = document.getElementById('trilha-video');
   var etapaAtual = null;
+  var grupo = null;   // o que está aberto na caixa: número da etapa ou 0 (abertura)
+  var quemAbriu = null;
 
   function daEtapa(n) { return (VIDEOS[n] || []).filter(function (v) { return ID_OK.test(v.id); }); }
 
@@ -29,6 +34,12 @@
     if (!n) fechar();
   }
 
+  // Botões da abertura: só aparecem quando a equipe tem um vídeo de abertura que abre no YouTube.
+  function abertura() {
+    var tem = daEtapa(0).length > 0;
+    [capaVideo, trilhaVideo].forEach(function (b) { if (b) b.hidden = !tem; });
+  }
+
   function mostrarLista() {
     tocador.innerHTML = '';
     tocador.hidden = true; voltar.hidden = true; lista.hidden = false;
@@ -38,7 +49,7 @@
 
   function tocar(v) {
     lista.hidden = true;
-    voltar.hidden = daEtapa(etapaAtual).length < 2;
+    voltar.hidden = daEtapa(grupo).length < 2;
     tocador.hidden = false;
     tocador.innerHTML = '';
     var f = document.createElement('iframe');
@@ -50,10 +61,12 @@
     tocador.appendChild(f);
   }
 
-  function abrir() {
-    var vs = daEtapa(etapaAtual);
+  function abrir(n, origem) {
+    var vs = daEtapa(n);
     if (!vs.length) return;
-    titulo.textContent = 'Vídeos da Etapa ' + etapaAtual;
+    grupo = n;
+    quemAbriu = origem || null;
+    titulo.textContent = n === 0 ? 'Como funciona o Empreenda+' : 'Vídeos da Etapa ' + n;
     lista.innerHTML = '';
     vs.forEach(function (v, i) {
       var li = document.createElement('li');
@@ -79,11 +92,14 @@
     fundo.hidden = true;
     document.body.classList.remove('com-video');
     document.removeEventListener('keydown', tecla);
-    if (!botao.hidden) botao.focus();
+    var volta = quemAbriu && !quemAbriu.hidden ? quemAbriu : (!botao.hidden ? botao : null);
+    if (volta) volta.focus();
+    quemAbriu = null;
   }
   function tecla(e) { if (e.key === 'Escape') fechar(); }
 
-  botao.addEventListener('click', abrir);
+  botao.addEventListener('click', function () { abrir(etapaAtual, botao); });
+  [capaVideo, trilhaVideo].forEach(function (b) { if (b) b.addEventListener('click', function () { abrir(0, b); }); });
   document.getElementById('fecha-videos').addEventListener('click', fechar);
   voltar.addEventListener('click', mostrarLista);
   fundo.addEventListener('click', function (e) { if (e.target === fundo) fechar(); });
@@ -95,10 +111,11 @@
       .then(function (corpo) {
         if (corpo && corpo.videos && typeof corpo.videos === 'object') VIDEOS = corpo.videos;
         if (etapaAtual) etapa(etapaAtual); // a etapa abriu antes da lista chegar
+        abertura();
       })
       .catch(function () { /* sem vídeos: o botão continua escondido */ });
   }
   var pronto = carregar();
 
-  window.LG2Videos = { etapa: etapa, lista: daEtapa, pronto: pronto };
+  window.LG2Videos = { etapa: etapa, lista: daEtapa, abertura: function () { abrir(0, capaVideo); }, pronto: pronto };
 })();

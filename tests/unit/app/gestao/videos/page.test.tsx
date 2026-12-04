@@ -18,6 +18,7 @@ vi.mock("@/lib/api/gestao/treinamentos", () => ({
 }));
 vi.mock("@/lib/api/gestao/videos", () => ({
   listarVideosEtapas: async () => [
+    { id: "v0", modulo: 0, posicao: 1, titulo: "Abertura", youtubeId: "Lyl1Rq1OZsY", atualizadoEm: "2026-12-04T21:00:00Z", atualizadoPor: "Equipe" },
     { id: "v1", modulo: 6, posicao: 1, titulo: "Investimento inicial", youtubeId: "aaaaaaaaaaa", atualizadoEm: "2026-12-01T15:00:00Z", atualizadoPor: "Laura" },
     { id: "v2", modulo: 6, posicao: 2, titulo: "Capital de giro", youtubeId: "bbbbbbbbbbb", atualizadoEm: "2026-12-01T15:05:00Z", atualizadoPor: "Cris" },
   ],
@@ -51,6 +52,12 @@ describe("aba Vídeos do site", () => {
     expect(within(etapa6).queryByRole("button", { name: "Subir Investimento inicial" })).not.toBeInTheDocument();
     // O formulário de troca diz onde e qual vídeo está sendo trocado.
     expect(within(etapa6).getAllByText("Empreenda+ › Etapa 6 › Investimento inicial")).toHaveLength(1);
+
+    // A abertura do app vem antes das etapas, com o mesmo trocar/remover.
+    const abertura = screen.getByRole("region", { name: /^Abertura/ });
+    expect(within(abertura).getByText("1. Abertura")).toBeInTheDocument();
+    expect(within(abertura).getAllByText("Empreenda+ › Abertura › Abertura")).toHaveLength(1);
+    expect(abertura.compareDocumentPosition(etapa6) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     expect(screen.getByText("1 aula está sem vídeo de verdade.")).toBeInTheDocument();
     expect(screen.getByText(/Link atual não abre vídeo: .*python-install/)).toBeInTheDocument();

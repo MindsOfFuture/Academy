@@ -11,3 +11,9 @@ export const ETAPAS = [
   { n: 9, nome: "Licenças e endereço" },
   { n: 10, nome: "Vendas, pessoas e plano de ação" },
 ] as const;
+
+/** Vídeo de abertura ("Ver como funciona"): capa e topo da trilha, antes de qualquer etapa. No banco, modulo = 0. */
+export const ABERTURA = { n: 0, nome: "Como funciona o app (capa e topo da trilha)" } as const;
+
+/** Nome do lugar, igual ao do histórico no banco (lg2_video_lugar). */
+export const lugarEmpreenda = (n: number) => (n === 0 ? "Empreenda+ › Abertura" : `Empreenda+ › Etapa ${n}`);

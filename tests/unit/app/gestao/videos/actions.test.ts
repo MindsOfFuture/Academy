@@ -34,6 +34,18 @@ describe("ações dos vídeos do site", () => {
     expect(salvar.mock.calls).toEqual([[null, 6, "Capital de giro", "8bS-fC-D7O8", null], [ID, 6, "Capital de giro", "dQw4w9WgXcQ", null]]);
   });
 
+  it("Empreenda+: a abertura do app é o lugar 0; sem escolher o lugar não vira abertura", async () => {
+    const r = await salvarVideoAction(null, form({ tipo: "empreenda", modulo: "0", titulo: "Abertura", link: "https://youtube.com/shorts/Lyl1Rq1OZsY" }));
+    expect(r).toMatchObject({ ok: true, mensagem: "Vídeo incluído na abertura do Empreenda+." });
+    expect(salvar).toHaveBeenCalledWith(null, 0, "Abertura", "Lyl1Rq1OZsY", null);
+    salvar.mockReset();
+    for (const modulo of ["", "-1"]) {
+      expect(await salvarVideoAction(null, form({ tipo: "empreenda", modulo, titulo: "Abertura", link: "Lyl1Rq1OZsY" }))).toMatchObject({ ok: false });
+    }
+    expect(await salvarVideoAction(null, form({ tipo: "empreenda", titulo: "Abertura", link: "Lyl1Rq1OZsY" }))).toMatchObject({ ok: false });
+    expect(salvar).not.toHaveBeenCalled();
+  });
+
   it("aula e treinamento vão cada um para o seu lugar", async () => {
     await salvarVideoAction(null, form({ tipo: "aula", id: ID, titulo: "Instalando o Python", link: "dQw4w9WgXcQ" }));
     await salvarVideoAction(null, form({ tipo: "treinamento", numero: "3", titulo: "Pontualidade", link: "dQw4w9WgXcQ" }));

@@ -9,7 +9,7 @@ import type { EstadoAcao } from "@/lib/api/gestao/types";
 import { youtubeId } from "@/lib/youtube";
 import { Aviso, rotuloCampo } from "../equipe/forms";
 import { desfazerVideoAction, moverVideoAction, removerVideoAction, salvarVideoAction } from "./actions";
-import { ETAPAS } from "./etapas";
+import { ABERTURA, ETAPAS, lugarEmpreenda } from "./etapas";
 
 type Acao = (anterior: EstadoAcao | null, form: FormData) => Promise<EstadoAcao>;
 
@@ -51,7 +51,7 @@ export function FormVideo({ tipo, onde, atual, ocultos, escolherEtapa, numeroIni
   const [etapa, setEtapa] = useState("");
   const novo = youtubeId(link);
   const trocando = Boolean(atual);
-  const lugar = escolherEtapa ? (etapa ? `Empreenda+ › Etapa ${etapa}` : "Empreenda+ (escolha a etapa)") : onde;
+  const lugar = escolherEtapa ? (etapa ? lugarEmpreenda(Number(etapa)) : "Empreenda+ (escolha onde)") : onde;
   const pergunta = trocando
     ? `Trocar o vídeo "${atual!.titulo}" em ${lugar}? Quem abrir lá já vai ver o novo.`
     : `Incluir este vídeo em ${lugar}?`;
@@ -65,9 +65,10 @@ export function FormVideo({ tipo, onde, atual, ocultos, escolherEtapa, numeroIni
       </p>
       {escolherEtapa && (
         <label className="block space-y-1">
-          <span className={rotuloCampo}>Etapa</span>
+          <span className={rotuloCampo}>Onde aparece</span>
           <select name="modulo" required value={etapa} onChange={(e) => setEtapa(e.target.value)} className="flex h-11 w-full rounded-md border border-input bg-background px-3 text-sm md:h-9">
-            <option value="" disabled>Escolha a etapa</option>
+            <option value="" disabled>Escolha onde</option>
+            <option value={ABERTURA.n}>Abertura · {ABERTURA.nome}</option>
             {ETAPAS.map((e) => <option key={e.n} value={e.n}>Etapa {e.n} · {e.nome}</option>)}
           </select>
         </label>

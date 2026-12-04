@@ -46,7 +46,7 @@ function atualizar() {
 
 /**
  * Um formulário só para os três lugares. `tipo` diz onde:
- *  - empreenda: `id` vazio inclui na etapa `modulo`; com `id` troca aquele vídeo;
+ *  - empreenda: `id` vazio inclui na etapa `modulo` (0 = abertura do app); com `id` troca aquele vídeo;
  *  - aula: `id` da aula (só troca);
  *  - treinamento: `numero` do vídeo (inclui ou troca).
  */
@@ -70,11 +70,13 @@ export async function salvarVideoAction(_anterior: EstadoAcao | null, form: Form
     if (tipo === "empreenda") {
       const id = form.get("id") ? uuid(form.get("id")) : null;
       if (form.get("id") && !id) return falha("Vídeo não encontrado.");
-      const modulo = Number(form.get("modulo"));
-      if (!Number.isInteger(modulo) || modulo < 1 || modulo > 10) return falha("Escolha a etapa (1 a 10).");
+      // Campo vazio não pode virar 0 (a abertura) sem a pessoa escolher.
+      const modulo = String(form.get("modulo") ?? "").trim() === "" ? NaN : Number(form.get("modulo"));
+      if (!Number.isInteger(modulo) || modulo < 0 || modulo > 10) return falha("Escolha onde o vídeo aparece: a abertura ou uma etapa de 1 a 10.");
       await salvarVideoEtapa(id, modulo, titulo, codigo, esperado);
       atualizar();
-      return sucesso(id ? `Vídeo trocado na Etapa ${modulo} do Empreenda+.` : `Vídeo incluído na Etapa ${modulo} do Empreenda+.`);
+      const onde = modulo === 0 ? "na abertura" : `na Etapa ${modulo}`;
+      return sucesso(id ? `Vídeo trocado ${onde} do Empreenda+.` : `Vídeo incluído ${onde} do Empreenda+.`);
     }
     if (tipo === "aula") {
       const id = uuid(form.get("id"));
